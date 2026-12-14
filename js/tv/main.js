@@ -1,6 +1,6 @@
 // The TV page: load the game folder, create a room, then referee the game.
 import {
-  connect, isConfigured, usingEmulator, roomRef, get, set, update, serverTimestamp, onConnectionChange, withEmuParam,
+  connect, isConfigured, usingEmulator, roomRef, get, set, update, remove, serverTimestamp, onConnectionChange, withEmuParam,
 } from '../fb.js';
 import { h, clear, plural, makeRoomCode, randomId, hashString } from '../util.js';
 import { filesFromInput, filesFromDrop, tidyEntries, readGame, assetResolver } from './gamefile.js';
@@ -14,7 +14,11 @@ import { HostControls, toast, toggleFullscreen } from './host.js';
 import { Ambient } from './ambient.js';
 
 const app = document.getElementById('app');
-const ROOM_KEY = 'quotegame.tv.room';
+const params = new URLSearchParams(location.search);
+// preview.html opens this page with ?sample=1: it loads the made-up sample game and opens a room by itself.
+// Its room is remembered separately, because previews share a web address (and so storage) with the real game.
+const sampleMode = params.get('sample') === '1';
+const ROOM_KEY = sampleMode ? `quotegame.sample.room:${location.pathname}` : 'quotegame.tv.room';
 let uid = null;
 let loaded = null;     // the game folder that's loaded, plus its plan
 let session = null;    // the room being run
@@ -30,6 +34,7 @@ async function boot() {
     return showMessage(`Couldn't sign in to Firebase (${err.code || err.message}). Check that Anonymous sign-in is turned on: see the README.`);
   }
   watchConnection();
+  if (sampleMode) return bootSample();
   const saved = await idbGet('game').catch(() => null);
   if (saved?.entries?.length) loaded = await prepare(saved.entries, saved.seed, saved.sourceName);
 
@@ -48,6 +53,32 @@ async function boot() {
     }
   }
   showSetup();
+}
+
+/** Picks the sample room back up after a refresh, or opens a new one. ?fresh=1 always starts again. */
+async function bootSample() {
+  showMessage('Loading the sample game…');
+  const entries = await Promise.all(['game.json', 'quotes.csv'].map(async (path) => {
+    const res = await fetch(`examples/sample-game/${path}`);
+    if (!res.ok) throw new Error(`couldn't load the sample game's ${path} (${res.status})`);
+    return { path, file: await res.blob() };
+  }));
+  loaded = await prepare(entries, randomId(8), 'the sample game');
+  if (!loaded.plan) return showSetup();
+
+  const savedRoom = localStorage.getItem(ROOM_KEY);
+  if (savedRoom) {
+    const meta = (await get(roomRef(savedRoom, 'meta')).catch(() => null))?.val();
+    if (meta?.host === uid) {
+      if (params.get('fresh') !== '1' && meta.fingerprint === loaded.fingerprint) {
+        loaded = await prepare(entries, meta.seed, loaded.sourceName);
+        return startRoom(savedRoom, { resumed: true });
+      }
+      await remove(roomRef(savedRoom)).catch((err) => console.warn('Could not delete the old sample room', err));
+    }
+    localStorage.removeItem(ROOM_KEY);
+  }
+  return createRoom();
 }
 
 function fingerprint(game) {
@@ -279,6 +310,7 @@ async function startRoom(code, { resumed }) {
   });
   host = new HostControls({ store, referee, ambient, room: code, onDeleted: () => endSession('Room deleted. Thanks for playing!') });
   session = { code, store, referee, views, host, ambient };
+  if (sampleMode && window.parent !== window) window.parent.postMessage({ type: 'quotegame:room', room: code }, location.origin);
 
   store.onChange((nodes, data) => {
     if (session?.code !== code) return;

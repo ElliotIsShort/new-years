@@ -166,7 +166,7 @@ function draw() {
   cancelAnimationFrame(timerRaf);
   const screen = buildScreen(key.split(':')[0]);
   clear(main).appendChild(screen);
-  main.scrollTop = 0;
+  window.scrollTo(0, 0); // the page scrolls, not main: without this, answer A can start out of sight on a small phone
   tickTimer();
 }
 
