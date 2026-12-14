@@ -6,11 +6,13 @@
 //
 // databaseURL is easy to miss: it is on the Realtime Database page, at the top of the "Data" tab.
 export const firebaseConfig = {
-  apiKey: 'PASTE_YOUR_API_KEY',
-  authDomain: 'your-project-id.firebaseapp.com',
-  databaseURL: 'https://your-project-id-default-rtdb.firebaseio.com',
-  projectId: 'your-project-id',
-  appId: 'PASTE_YOUR_APP_ID',
+  apiKey: 'AIzaSyDwPy_ZdzBYo2bSJw-D47kJNRAGiqGUDG0',
+  authDomain: 'new-years-23d20.firebaseapp.com',
+  databaseURL: 'https://new-years-23d20-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'new-years-23d20',
+  storageBucket: 'new-years-23d20.firebasestorage.app',
+  messagingSenderId: '234340552556',
+  appId: '1:234340552556:web:98eb41b0c3df8a69376d49',
 };
 
 // Local testing with the Firebase emulators: open tv.html?emu=1 on localhost.
