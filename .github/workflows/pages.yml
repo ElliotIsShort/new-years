@@ -12,11 +12,8 @@ name: Site and previews
 on:
   push:
     branches: [main]
-  # pull_request_target runs this file as it is on main, which is what lets it publish. That also gives it write
-  # access, so it must never run anything from a pull request: it only copies files. PRs from forks are ignored.
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, closed]
+  # preview.yml starts this whenever a pull request is opened, updated or closed. It has write access, so it must
+  # never run anything from a pull request: it only copies files. PRs from forks are ignored.
   workflow_dispatch:
 
 permissions:
@@ -31,7 +28,6 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     environment:
       name: github-pages
