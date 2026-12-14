@@ -1,0 +1,174 @@
+/* Shared look for the TV and phone pages: a midnight-and-champagne New Year's Eve theme. */
+:root {
+  --bg: #0a0e1e;
+  --bg-2: #131a38;
+  --panel: rgba(255, 255, 255, 0.055);
+  --panel-2: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.14);
+  --text: #f7f2e8;
+  --muted: rgba(247, 242, 232, 0.64);
+  --gold: #f3c96e;
+  --gold-2: #e2a93c;
+  --good: #63d69f;
+  --bad: #ff8080;
+  --opt-0: #f2b84b;
+  --opt-1: #ef6f6c;
+  --opt-2: #4cc9b0;
+  --opt-3: #8f7cf6;
+  --opt-4: #5aa9e6;
+  --opt-5: #e778b4;
+  --opt-6: #9bd65c;
+  --opt-7: #f08a4b;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 1.1rem;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background:
+    radial-gradient(70vmax 50vmax at 12% -8%, rgba(243, 201, 110, 0.16), transparent 62%),
+    radial-gradient(60vmax 45vmax at 108% 108%, rgba(143, 124, 246, 0.2), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-ui);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+/* A faint field of stars. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 28% 78%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1.5px 1.5px at 47% 12%, rgba(255, 240, 200, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 63% 58%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 82% 30%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 91% 84%, rgba(255, 240, 200, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 6% 62%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1.5px 1.5px at 36% 46%, rgba(255, 255, 255, 0.4), transparent 60%);
+  animation: twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: 0.35; } to { opacity: 0.7; } }
+
+button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85em; }
+.center-text { text-align: center; }
+.kicker {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.78em;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 0.35em;
+  background: var(--panel);
+  font: 600 0.85em/1.4 var(--font-ui);
+  text-align: center;
+}
+
+/* Avatars: a selfie, or coloured initials. Sizes are in em so they scale with the page. */
+.avatar {
+  --size: 3em;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--avatar-color, #888);
+  box-shadow: 0 0 0 calc(var(--size) * 0.05) rgba(255, 255, 255, 0.85), 0 0.3em 1em rgba(0, 0, 0, 0.35);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-initials span {
+  font-weight: 800;
+  color: #17122b;
+  font-size: calc(var(--size) * 0.38);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.avatar-sm { --size: 2em; }
+.avatar-md { --size: 2.6em; }
+.avatar-lg { --size: 5em; }
+.avatar-xl { --size: 7em; }
+.avatar-xxl { --size: 8.5rem; }
+
+/* Option labels: a coloured letter badge, so options don't rely on colour alone. */
+.opt-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  flex: none;
+  border-radius: 0.5em;
+  background: var(--opt, var(--gold));
+  color: #17122b;
+  font-weight: 800;
+}
+
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.75em 1.25em;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.16); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn-primary {
+  background: linear-gradient(180deg, #f7d585 0%, #e3aa3f 100%);
+  color: #1d1505;
+  border-color: transparent;
+  box-shadow: 0 0.4em 1.4em rgba(227, 170, 63, 0.28);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #fadf9b 0%, #e8b24b 100%); }
+.btn-danger { color: #ffc0c0; border-color: rgba(255, 128, 128, 0.45); background: rgba(255, 128, 128, 0.08); }
+.btn-danger:hover { background: rgba(255, 128, 128, 0.18); }
+.btn-block { width: 100%; }
+.btn-big { font-size: 1.12em; padding: 0.95em 1.4em; }
+.btn-small { font-size: 0.85em; padding: 0.45em 0.9em; }
+
+.spinner {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--gold);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop-in { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pop-in { animation: pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

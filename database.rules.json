@@ -1,0 +1,83 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && data.child('meta/host').val() === auth.uid",
+        ".write": "auth != null && (data.child('meta/host').val() === auth.uid || (!data.exists() && newData.child('meta/host').val() === auth.uid))",
+
+        "meta": { ".read": "auth != null" },
+        "state": { ".read": "auth != null" },
+        "current": { ".read": "auth != null" },
+        "reveal": { ".read": "auth != null" },
+        "scores": { ".read": "auth != null" },
+        "final": { ".read": "auth != null" },
+
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $room + '/meta/host').exists()",
+            ".validate": "newData.hasChildren(['name', 'nameKey', 'joinedAt'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "nameKey": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "joinedAt": { ".validate": "newData.isNumber() && (newData.val() === data.val() || (!data.exists() && newData.val() === now))" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "speaker": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        "selfies": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $room + '/meta/host').exists()",
+            ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length < 120000"
+          }
+        },
+
+        "names": {
+          "$key": {
+            ".read": "auth != null",
+            ".write": "auth != null && root.child('rooms/' + $room + '/meta/host').exists() && ((newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)) || (!newData.exists() && data.val() === auth.uid))",
+            ".validate": "newData.isString()"
+          }
+        },
+
+        "answers": {
+          "$qid": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $room + '/players/' + $uid + '/joinedAt').exists() && root.child('rooms/' + $room + '/state/stage').val() === 'question' && root.child('rooms/' + $room + '/state/qid').val() === $qid && root.child('rooms/' + $room + '/state/open').val() === true && root.child('rooms/' + $room + '/state/paused').val() !== true && now <= root.child('rooms/' + $room + '/state/deadline').val() && root.child('rooms/' + $room + '/players/' + $uid + '/joinedAt').val() <= root.child('rooms/' + $room + '/state/openAt').val()",
+              ".validate": "newData.hasChildren(['choice', 'at'])",
+              "choice": { ".validate": "newData.isNumber()" },
+              "at": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+
+        "results": {
+          "$qid": {
+            "$uid": { ".read": "auth != null && auth.uid === $uid" }
+          }
+        },
+
+        "qoty": {
+          "list": { ".read": "auth != null" },
+          "result": { ".read": "auth != null" },
+          "votes": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $room + '/players/' + $uid + '/joinedAt').exists() && root.child('rooms/' + $room + '/state/stage').val() === 'qotyVote' && root.child('rooms/' + $room + '/state/open').val() === true && root.child('rooms/' + $room + '/state/paused').val() !== true && now <= root.child('rooms/' + $room + '/state/deadline').val()",
+              ".validate": "newData.hasChildren(['first', 'at'])",
+              "first": { ".validate": "newData.isString() && root.child('rooms/' + $room + '/qoty/list/' + newData.val()).exists()" },
+              "second": { ".validate": "newData.isString() && root.child('rooms/' + $room + '/qoty/list/' + newData.val()).exists() && newData.val() !== newData.parent().child('first').val()" },
+              "third": { ".validate": "newData.isString() && root.child('rooms/' + $room + '/qoty/list/' + newData.val()).exists() && newData.val() !== newData.parent().child('first').val() && newData.val() !== newData.parent().child('second').val()" },
+              "at": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}

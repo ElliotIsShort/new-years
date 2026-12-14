@@ -1,0 +1,185 @@
+# The Quote Game
+
+A New Year's Eve party quiz: who said it? The TV shows a quote from the year, and everyone guesses the speaker on their phone. It plays 20 quotes, then shows a winner podium and a vote for Quote of the Year. Between games, an ambient mode keeps photos and quotes on the TV all night.
+
+- **TV** (`tv.html`, on the laptop plugged into the TV): the join QR code, quotes, timer, reveals and leaderboards. It is also the referee: it runs the timer, scores the answers and moves the game on.
+- **Phones** (`index.html`, opened from the QR code): join, answer, vote, and see your own score and rank.
+
+It is a static site on GitHub Pages, with Firebase on the free Spark plan: the Realtime Database plus Anonymous sign-in. There's no server of its own and no build step.
+
+## What's in it, and what isn't yet
+
+Built:
+- **The game:** joining by QR code or room code, with a selfie or coloured initials and "Are you in the quotes?".
+- **Each quote:** 20 seconds to answer, the reveal and the leaderboard. Scoring is 100 for a correct answer plus 25 for the fastest correct one.
+- **The ending:** the winner podium (3rd, 2nd, 1st), then Quote of the Year: everyone ranks a top 3, followed by the reveal and the full ranked list.
+- **Host controls** on the laptop keyboard, plus a host menu to rename or remove players and end the game.
+- **Refresh-proofing:** the TV, phones and late joiners all recover.
+- **Ambient mode.**
+
+Not built, as the spec asks:
+- **Mini-games.** Only the framework is here. The game file lists them and the TV runs them after quotes 5, 10 and 15, with phone input, timer, reveal and scoring all handled. No actual games exist yet; [js/minigames/README.md](js/minigames/README.md) explains how to add one. A game file that names a mini-game which isn't installed warns at setup and skips it.
+- **Host controls on the host's phone** (the spec's "nice to have"). The laptop keyboard and the host menu do everything.
+
+## One-time setup
+
+### 1. Firebase
+
+1. Go to [console.firebase.google.com](https://console.firebase.google.com), **Create a project**. Google Analytics isn't needed. Stay on the free Spark plan.
+2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
+3. **Build → Realtime Database → Create database.** Pick a location and start in **locked mode**.
+4. On the database's **Rules** tab, replace everything with the contents of [`database.rules.json`](database.rules.json) and **Publish**.
+   - These rules are what keep the game fair. A phone can only write its own player, selfie and answer. Answers are refused once the timer has run out. Only the TV can see answers before the reveal.
+   - If you use the Firebase CLI, `firebase deploy --only database` does the same.
+5. **Project settings (gear) → General → Your apps → Web (`</>`)**. Register an app; Hosting isn't needed. Copy the config values into [`js/firebase-config.js`](js/firebase-config.js).
+   - Also fill in `databaseURL`. It's at the top of the Realtime Database **Data** tab, like `https://your-project-default-rtdb.europe-west1.firebasedatabase.app`.
+   - These values are not secrets. Every Firebase web app sends them to the browser; the rules are the protection.
+6. **Authentication → Settings → Authorized domains**: add `elliotisshort.github.io`.
+
+### 2. GitHub Pages
+
+1. The code lives in [ElliotIsShort/new-years](https://github.com/ElliotIsShort/new-years), so the phone link is `https://elliotisshort.github.io/new-years/?room=K7QX`. Commit and push your `js/firebase-config.js` changes there.
+2. **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
+3. After a minute:
+   - TV: `https://elliotisshort.github.io/new-years/tv.html`
+   - Phones: `https://elliotisshort.github.io/new-years/` (but they'll just scan the QR code)
+
+**Don't commit your quotes.** On the free plan a Pages repository is public. The quotes live in a folder on the laptop (next section) that is loaded into the TV page and never uploaded to GitHub. `.gitignore` already ignores `game/`, `my-game/` and `*.local.csv` in case you keep the folder next to the code.
+
+## The game folder
+
+Make a folder on the laptop like the one in [`examples/sample-game`](examples/sample-game):
+
+```
+my-game/
+  quotes.csv        ← the quotes (required)
+  game.json         ← title and settings (optional)
+  ambient/          ← party photos for ambient mode (optional)
+  photos/           ← photos for future mini-games (optional)
+```
+
+### quotes.csv
+
+```csv
+text,speaker,context,date
+Who left the oven on?,Sam,Said at Dave's birthday,2026-03-14
+"I'm not lost, I'm exploring.",Alex,On the Lake District hike,2026-05-02
+```
+
+- `text` and `speaker` are required. `context` is the optional line shown at the reveal. `date` is optional.
+- Header names are flexible: `quote`, `who`, `said by` and `notes` work too. Commas, semicolons or tabs all work, so a spreadsheet export is fine. Put quotes that contain commas in "double quotes".
+- **Spell each speaker the same way every time.** The four options for each quote are the real speaker plus three others picked at random from all speakers. "Sam" and "sam" would count as two people; the setup screen warns about that.
+- Quotes play in file order. Add `"shuffleQuotes": true` to the settings to mix them up.
+- Extra quotes beyond `quoteCount` (20) aren't played. They're spares for ambient mode before the game starts.
+- Photos must be JPEG, PNG, GIF or WebP. iPhone HEIC files don't show in most browsers, so export them as JPEG.
+
+You can also put the quotes straight into `game.json` as `"quotes": [{ "text": "…", "speaker": "…", "context": "…" }]`.
+
+### game.json
+
+```json
+{
+  "title": "The Quote Game 2026",
+  "quotesFile": "quotes.csv",
+  "settings": { "quoteCount": 20, "quoteSeconds": 20 },
+  "miniGames": [],
+  "ambient": { "folder": "ambient", "photos": [], "quotes": [] }
+}
+```
+
+- `ambient.photos` lists extra photos from elsewhere in the folder.
+- `ambient.quotes` adds quotes that are only for ambient mode, never the quiz.
+
+All `settings` are optional:
+
+| Setting | Default | |
+|---|---|---|
+| `quoteCount` | 20 | Quotes played on the night. |
+| `shuffleQuotes` | false | Shuffle instead of file order. |
+| `options` | 4 | Answer options per quote (2 to 8). |
+| `quoteSeconds` | 20 | Time to answer. It ends early once everyone connected has answered. |
+| `revealSeconds` | 12 | How long the reveal stays up. |
+| `leaderboardSeconds` | 8 | How long the leaderboard stays up. |
+| `pointsCorrect` / `pointsFastest` | 100 / 25 | Points for a correct answer / bonus for the single fastest correct one (ties share it). |
+| `leaderboardSize` | 10 | Rows on the TV. Phones always show their own rank. |
+| `blockSize` | 5 | Mini-game slots fall after every this-many quotes. |
+| `miniGameIntroSeconds` / `miniGameRevealSeconds` | 6 / 8 | |
+| `podiumStepSeconds` | 3 | Pause between 3rd, 2nd and 1st on the podium. |
+| `qotyVoteSeconds` | 90 | Quote of the Year voting time. It ends early once everyone has voted. |
+| `qotyRevealStepSeconds` | 5 | |
+| `ambientSeconds` | 9 | Time per ambient slide. |
+
+## On the night
+
+1. Plug the laptop into the TV, open `tv.html` in Chrome or Edge, and press **F** for full screen.
+2. **Choose folder** (or drag the folder onto the page). Check the summary and any warnings, then **Create room**.
+3. The lobby shows the QR code and the room code. People scan, pick a name, and take a selfie or skip it. If they're quoted, they can say which speaker they are, and their selfie then shows up when their quote is revealed.
+4. Press **Enter** to start. After that it runs itself: quote → reveal → leaderboard → next quote … → winner podium.
+5. Press **Space** for Quote of the Year. Everyone ranks their top 3 on their phone, and the TV lights up each person as they vote. Then come 3rd, 2nd and the winner, and **Space** again for every quote ranked.
+6. When the party's over: **H → End game and delete room** removes the room, players, selfies and answers from Firebase. The game folder on the laptop is untouched.
+
+| Key | |
+|---|---|
+| Enter | Start the game (from the lobby). |
+| Space | Skip ahead to the next step. |
+| P | Pause / resume. Phones show "Paused" and the timer freezes. |
+| E (twice) | End the quiz early and go straight to the winner. |
+| A | Ambient mode on/off. It pauses a running game; press P to carry on. |
+| H | Host menu: rename or remove players, end the game. You can also click a player in the lobby. |
+| F | Full screen. |
+| ? | List of keys. |
+| Esc | Close whatever is open. |
+
+**Ambient mode:**
+- Shows the party photos with a slow pan, quotes, a wall of everyone's selfies, and the clock. On 31 December the clock counts down to midnight.
+- While a room is open, a corner card shows the QR code so people can still join.
+- It never shows a quote the quiz hasn't played yet: before the game it uses spares and ambient-only quotes, and each game quote joins the loop once it has been played.
+- The setup screen has **Ambient mode only** for running it without a game.
+
+### If something goes wrong
+
+- **A phone refreshes, locks or drops Wi-Fi:**
+  - Opening the link again brings the player back as themselves, with their score.
+  - An answer sent while offline still counts if it reaches Firebase before the timer ends, and not after.
+  - Players who leave are greyed out.
+- **The TV refreshes or the laptop restarts:** open `tv.html` again. The game folder is kept in the browser, so the game picks up where it left off; the current quote restarts its timer.
+  - If the browser lost the folder, it asks for the same folder again.
+  - Opening `tv.html` in a second tab takes over, and the old tab steps aside.
+- **Someone joins late:** they start on 0 from the next quote.
+- **A rude or duplicated name:** H → Rename, or Remove. Names must be unique in the room ("That name's taken, try another").
+
+## Limits
+
+- **100 simultaneous connections** on the free plan: plenty for 10 to 20 people plus the TV.
+- Selfies are 256×256 JPEGs, capped at about 45 KB each and usually much smaller. They're stored in the database because Cloud Storage isn't free. A party of 20 uses about 1 MB of the 1 GB allowance.
+- Quotes reach Firebase one at a time as they are played. Mini-game photos never do: they are shown only on the TV.
+
+## Testing locally
+
+You need Node.js and Java 21 or later (the Firebase emulators run on Java).
+
+```sh
+npm install -g firebase-tools
+npm run emulators      # auth on :9099, database on :9000, using database.rules.json
+npm run serve          # http://localhost:8080
+npm test               # unit tests for scoring, ties, Quote of the Year tally, CSV, plan
+```
+
+Open `http://localhost:8080/tv.html?emu=1` and load `examples/sample-game`. The join link carries `emu=1` too. Each player needs a separate browser profile or a private window, because tabs in the same browser share one sign-in and so count as the same player. To try it with real phones, use your real Firebase project and the GitHub Pages site.
+
+## Files
+
+```
+index.html, tv.html        the two pages
+database.rules.json        Firebase security rules
+js/firebase-config.js      your Firebase settings
+js/settings.js             default game settings
+js/scoring.js              scoring, standings, ties, Quote of the Year tally
+js/tv/                     TV: setup, referee, screens, host keys, ambient mode
+js/phone/                  phone: join, selfie, answer, vote
+js/minigames/              the mini-game framework (no games yet)
+css/                       styles
+vendor/qrcode.mjs          QR code generator (qrcode-generator, MIT)
+examples/sample-game/      a made-up game folder to try it with
+tests/                     unit tests
+```

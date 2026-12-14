@@ -1,0 +1,11 @@
+{
+  "name": "nye-quote-game",
+  "private": true,
+  "type": "module",
+  "description": "The Quote Game: a New Year's Eve party quiz for a TV and phones, on GitHub Pages and Firebase.",
+  "scripts": {
+    "test": "node --test",
+    "emulators": "firebase emulators:start --only auth,database --project demo-quotegame",
+    "serve": "python3 -m http.server 8080"
+  }
+}

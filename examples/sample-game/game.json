@@ -1,0 +1,12 @@
+{
+  "title": "The Quote Game 2026",
+  "quotesFile": "quotes.csv",
+  "settings": {
+    "quoteCount": 20,
+    "quoteSeconds": 20
+  },
+  "miniGames": [],
+  "ambient": {
+    "folder": "ambient"
+  }
+}

@@ -1,0 +1,12 @@
+# Your game folder (quotes and photos) stays on the laptop, never in this public repo.
+game/
+my-game/
+*.local.csv
+
+# Tooling
+node_modules/
+*-debug.log
+.firebase/
+
+# macOS
+.DS_Store
