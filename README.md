@@ -39,12 +39,22 @@ Not built, as the spec asks:
 ### 2. GitHub Pages
 
 1. The code lives in [ElliotIsShort/new-years](https://github.com/ElliotIsShort/new-years), so the phone link is `https://elliotisshort.github.io/new-years/?room=K7QX`. Commit and push your `js/firebase-config.js` changes there.
-2. **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
-3. After a minute:
+2. **Settings → Pages → Build and deployment → Source → GitHub Actions**. The [Site and previews](.github/workflows/pages.yml) workflow publishes `main`, plus a test copy of every open pull request.
+3. After a couple of minutes:
    - TV: `https://elliotisshort.github.io/new-years/tv.html`
    - Phones: `https://elliotisshort.github.io/new-years/` (but they'll just scan the QR code)
 
 **Don't commit your quotes.** On the free plan a Pages repository is public. The quotes live in a folder on the laptop (next section) that is loaded into the TV page and never uploaded to GitHub. `.gitignore` already ignores `game/`, `my-game/` and `*.local.csv` in case you keep the folder next to the code.
+
+## Changing the game from your phone
+
+1. In the Claude app, open **Code**, pick `ElliotIsShort/new-years` and describe the change. [CLAUDE.md](CLAUDE.md) tells Claude how this project works.
+2. Claude pushes a branch. Open a pull request from the session, or ask Claude to.
+3. A minute or two later, the pull request gets a comment with a **Test this on your phone** link. It opens `preview.html`: the TV on top and up to four players underneath, with the sample game already running.
+4. To change something, reply in the Claude session. Each push updates the link in the comment.
+5. Merge in the GitHub app. `main` goes live in a couple of minutes, so don't merge during the party.
+
+Previews use the same Firebase project as the real game, each in its own room. **Restart** in the preview deletes its test room and opens another. A change to `database.rules.json` has to be published by hand in the Firebase console (Realtime Database → Rules).
 
 ## The game folder
 
@@ -171,6 +181,9 @@ Open `http://localhost:8080/tv.html?emu=1` and load `examples/sample-game`. The 
 
 ```
 index.html, tv.html        the two pages
+preview.html               the TV and players on one screen, for testing
+.github/workflows/         unit tests, and publishing the site and previews
+CLAUDE.md                  instructions for Claude
 database.rules.json        Firebase security rules
 js/firebase-config.js      your Firebase settings
 js/settings.js             default game settings

@@ -1,0 +1,84 @@
+# Publishes the live site (main) and a test copy of every open pull request, then posts the test link on the PR.
+#
+#   main        → https://<owner>.github.io/<repo>/
+#   PR 12       → https://<owner>.github.io/<repo>/pr-12/<commit>/preview.html
+#
+# The commit is in the address because GitHub Pages lets phones cache files for 10 minutes: a new address is
+# never stale. Every run rebuilds everything, so a closed PR's copy goes away by itself.
+#
+# Needs Settings → Pages → Source: "GitHub Actions".
+name: Site and previews
+
+on:
+  push:
+    branches: [main]
+  # pull_request_target runs this file as it is on main, which is what lets it publish. That also gives it write
+  # access, so it must never run anything from a pull request: it only copies files. PRs from forks are ignored.
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Collect the live site and open pull requests
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site
+          gh pr list --base main --state open --limit 50 --json number,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/prs"
+          while read -r number sha; do
+            dir="_site/pr-$number/${sha:0:7}"
+            mkdir -p "$dir"
+            git fetch --quiet --depth 1 origin "$sha"
+            git archive "$sha" | tar -x -C "$dir"
+            echo "PR $number at $sha"
+          done < "$RUNNER_TEMP/prs"
+          # Plain files only: a link could point outside the site.
+          find _site -type l -delete
+
+      - uses: actions/upload-pages-artifact@v5
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+      - name: Post the test links
+        env:
+          SITE: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          while read -r number sha; do
+            base="${SITE%/}/pr-$number/${sha:0:7}"
+            {
+              echo "### 📱 [Test this on your phone]($base/preview.html)"
+              echo
+              echo "TV and players on one screen, with the sample game already loaded."
+              echo
+              echo "For a real TV and phones, use the [TV page]($base/tv.html) on a laptop and scan its QR code."
+              echo
+              echo "Built from ${sha:0:7}. This comment updates with every push."
+            } > "$RUNNER_TEMP/comment.md"
+            gh pr comment "$number" --edit-last --create-if-none --body-file "$RUNNER_TEMP/comment.md"
+          done < "$RUNNER_TEMP/prs"

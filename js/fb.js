@@ -14,6 +14,9 @@ export { ref, onValue, get, set, update, remove, serverTimestamp, onDisconnect }
 
 const params = new URLSearchParams(location.search);
 export const usingEmulator = params.get('emu') === '1';
+// preview.html runs the TV and several players in one browser. "?as=p1" gives a page its own sign-in;
+// without it, every tab in a browser is the same player.
+const signInName = params.get('as') || undefined;
 
 export function isConfigured() {
   if (usingEmulator) return true;
@@ -40,13 +43,13 @@ function init() {
       authDomain: `${id}.firebaseapp.com`,
       // The emulator loads database.rules.json into the project's default instance, "<project>-default-rtdb".
       databaseURL: `http://${emulator.host}:${emulator.databasePort}?ns=${id}-default-rtdb`,
-    });
+    }, signInName);
     auth = initializeAuth(app, { persistence: PERSISTENCE });
     connectAuthEmulator(auth, `http://${emulator.host}:${emulator.authPort}`, { disableWarnings: true });
     db = getDatabase(app);
     connectDatabaseEmulator(db, emulator.host, emulator.databasePort);
   } else {
-    app = initializeApp(firebaseConfig);
+    app = initializeApp(firebaseConfig, signInName);
     auth = initializeAuth(app, { persistence: PERSISTENCE });
     db = getDatabase(app);
   }
