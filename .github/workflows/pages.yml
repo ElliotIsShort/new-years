@@ -12,11 +12,8 @@ name: Site and previews
 on:
   push:
     branches: [main]
-  # pull_request_target runs this file as it is on main, which is what lets it publish. That also gives it write
-  # access, so it must never run anything from a pull request: it only copies files. PRs from forks are ignored.
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, closed]
+  # preview.yml starts this whenever a pull request is opened, updated or closed. It has write access, so it must
+  # never run anything from a pull request: it only copies files. PRs from forks are ignored.
   workflow_dispatch:
 
 permissions:
@@ -31,11 +28,10 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.retry.outputs.page_url || steps.deploy.outputs.page_url }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -62,12 +58,24 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v5
 
+      # GitHub can take a while to list a new upload, and publishing fails until it does:
+      # https://github.com/actions/deploy-pages/issues/451. So wait, and try a second time if that wasn't enough.
+      - run: sleep 10
+
       - id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - id: retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       - name: Post the test links
         env:
-          SITE: ${{ steps.deploy.outputs.page_url }}
+          SITE: ${{ steps.retry.outputs.page_url || steps.deploy.outputs.page_url }}
         run: |
           while read -r number sha; do
             base="${SITE%/}/pr-$number/${sha:0:7}"

@@ -1,0 +1,23 @@
+# Asks the "Site and previews" workflow to run when a pull request changes, so its test copy is added, updated
+# or taken away. That workflow runs on main, which is the only branch allowed to publish the site.
+#
+# GitHub blocks the pull_request_target trigger on public repos, so this uses pull_request. PRs from forks are
+# skipped: GitHub gives them a read-only token. A merged PR needs nothing here, as the push to main publishes.
+name: Update preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  actions: write
+
+jobs:
+  request:
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
