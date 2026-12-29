@@ -1,6 +1,6 @@
 /* preview.html: the TV on top, one or more phones underneath, on a single phone screen. */
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #05070f; color: #e9ecf8; font: 600 14px/1.2 system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; background: #12110f; color: #fffdf6; font: 700 14px/1.2 'Arial Narrow', system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
 body {
   display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -13,15 +13,15 @@ iframe { border: 0; display: block; }
 
 .bar { flex: none; display: flex; gap: 6px; padding: 6px; overflow-x: auto; }
 .bar button {
-  flex: 1 0 auto; min-height: 40px; padding: 0 10px; border: 1px solid #2b3358; border-radius: 10px;
-  background: #141a33; color: inherit; font: inherit; touch-action: manipulation;
+  flex: 1 0 auto; min-height: 40px; padding: 0 10px; border: 2px solid #fffdf6; border-radius: 0;
+  background: #12110f; color: inherit; text-transform: inherit; letter-spacing: inherit; font: inherit; touch-action: manipulation;
 }
-.bar button.is-main { background: #f2c14e; border-color: #f2c14e; color: #1a1405; }
-.bar button[aria-pressed="true"] { border-color: #f2c14e; color: #f2c14e; }
+.bar button.is-main { background: #f2c94c; border-color: #f2c94c; color: #12110f; }
+.bar button[aria-pressed="true"] { background: #d20a11; border-color: #d20a11; color: #fff; }
 .bar button:disabled { opacity: 0.4; }
 
 /* Every phone stays loaded and connected; only the chosen one is visible. */
-.phones { flex: 1; min-height: 0; position: relative; border-top: 1px solid #2b3358; }
+.phones { flex: 1; min-height: 0; position: relative; border-top: 3px solid #d20a11; }
 .phones iframe { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .phones iframe.is-active { visibility: visible; }
 .waiting { text-align: center; padding: 2em; opacity: 0.7; }
@@ -32,5 +32,5 @@ iframe { border: 0; display: block; }
   .tv-box { grid-column: 1; grid-row: 1; width: min(100%, (100dvh - 104px) * 16 / 9); justify-self: center; } /* 104px: the two bars */
   #keys { grid-column: 1; grid-row: 2; }
   #tabs { grid-column: 1; grid-row: 3; }
-  .phones { grid-column: 2; grid-row: 1 / -1; border-top: 0; border-left: 1px solid #2b3358; }
+  .phones { grid-column: 2; grid-row: 1 / -1; border-top: 0; border-left: 3px solid #d20a11; }
 }
