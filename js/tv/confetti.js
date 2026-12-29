@@ -1,5 +1,5 @@
-// A short burst of gold-and-silver confetti for the big reveals.
-const COLORS = ['#f6d57a', '#e8b84a', '#fff4d6', '#c9d3e6', '#ef6f6c', '#8f7cf6'];
+// A short burst of red, yellow and black confetti for the big reveals.
+const COLORS = ['#d20a11', '#f2c94c', '#12110f', '#fffdf6', '#f2c94c', '#d20a11'];
 
 export function confetti(durationMs = 4500) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
