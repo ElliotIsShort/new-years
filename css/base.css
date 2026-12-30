@@ -192,3 +192,13 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* A word hidden in a quote until the reveal: a black bar, like a redacted document. */
+.blank {
+  display: inline-block;
+  width: 2.6em;
+  height: 0.72em;
+  margin: 0 0.08em;
+  background: var(--ink);
+  vertical-align: baseline;
+}

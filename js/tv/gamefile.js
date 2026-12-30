@@ -2,7 +2,7 @@
 // Nothing here is uploaded; quotes reach Firebase one at a time as they are played, photos never do.
 import { parseCsv, csvToObjects } from './csv.js';
 import { resolveSettings } from '../settings.js';
-import { cleanName } from '../util.js';
+import { cleanName, hasHidden, plainQuote } from '../util.js';
 
 const IMAGE_RE = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i;
 const KEEP_RE = /\.(json|csv|tsv|txt|jpe?g|png|gif|webp|avif|bmp|svg|heic|heif)$/i;
@@ -158,9 +158,16 @@ function normalizeQuotes(list, rowLabel, warnings) {
       return;
     }
     const { text: _t, quote: _q, speaker: _s, who: _w, context, date, ...extra } = row;
+    // [Square brackets] hide a giveaway word until the reveal. `text` is always the plain quote;
+    // `marked` keeps the brackets, and is only there when something is hidden.
+    const raw = text.slice(0, 600);
+    const marked = hasHidden(raw) ? raw : null;
+    const plain = marked ? plainQuote(marked) : raw;
+    if (/[[\]]/.test(plain)) warnings.push(`${rowLabel(i)} has a [ or ] without its partner, which shows as typed. Put [brackets] round each word to hide.`);
     quotes.push({
       ...extra,
-      text: text.slice(0, 600),
+      text: plain,
+      ...(marked ? { marked } : {}),
       speaker: speaker.slice(0, 60),
       context: context ? String(context).trim().slice(0, 200) : '',
       date: date ? String(date).trim() : '',

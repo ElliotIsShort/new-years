@@ -5,7 +5,7 @@ import {
   connect, isConfigured, roomRef, onValue, get, set, update, serverTimestamp, onDisconnect, serverNow,
   onConnectionChange, ref, db,
 } from '../fb.js';
-import { h, clear, nameKey, cleanName, normalizeRoomCode, ordinal, OPTION_LETTERS, plural, gridLabel } from '../util.js';
+import { h, clear, nameKey, cleanName, normalizeRoomCode, ordinal, OPTION_LETTERS, plural, gridLabel, withBlanks } from '../util.js';
 import { avatar } from '../avatar.js';
 import { makeSelfie } from './selfie.js';
 
@@ -373,7 +373,7 @@ function questionScreen() {
   const top = [
     h('div.q-title', null, current.title || ''),
     h('div.timer-bar', null, h('div.timer-fill')),
-    current.prompt ? h(isQuote ? 'blockquote.q-prompt' : 'div.q-prompt', null, isQuote ? `“${current.prompt}”` : current.prompt) : null,
+    current.prompt ? h(isQuote ? 'blockquote.q-prompt' : 'div.q-prompt', null, isQuote ? ['“', withBlanks(current.prompt), '”'] : current.prompt) : null,
   ];
 
   let body;

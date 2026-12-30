@@ -137,3 +137,45 @@ export function randomId(length = 10) {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join('');
 }
+
+// ----- hidden words ------------------------------------------------------------------------------------
+// Words in [square brackets] in a quote stay hidden until the reveal: "[Rosa] doesn't need to know".
+// Phones and the TV only ever get the blanked version while the question is open.
+
+const HIDDEN_RE = /\[([^[\]]*\S[^[\]]*)\]/g;
+/** What a hidden word becomes in the published prompt. Both pages draw it as a black bar. */
+export const BLANK = '_____';
+
+export function hasHidden(text) {
+  return new RegExp(HIDDEN_RE.source).test(String(text ?? ''));
+}
+
+/** The quote with the brackets taken off: "Rosa doesn't need to know". */
+export function plainQuote(text) {
+  return String(text ?? '').replace(HIDDEN_RE, (_, word) => word.trim());
+}
+
+/** The quote with each hidden part blanked: "_____ doesn't need to know". */
+export function maskedQuote(text) {
+  return String(text ?? '').replace(HIDDEN_RE, BLANK);
+}
+
+/** The quote in pieces, for highlighting the hidden words at the reveal: [{ text, hidden }]. */
+export function quoteParts(text) {
+  const str = String(text ?? '');
+  const parts = [];
+  let last = 0;
+  for (const m of str.matchAll(HIDDEN_RE)) {
+    if (m.index > last) parts.push({ text: str.slice(last, m.index), hidden: false });
+    parts.push({ text: m[1].trim(), hidden: true });
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) parts.push({ text: str.slice(last), hidden: false });
+  return parts;
+}
+
+/** A published prompt, with each blank drawn as a black bar. */
+export function withBlanks(prompt) {
+  return String(prompt ?? '').split(BLANK)
+    .flatMap((part, i) => (i ? [h('span.blank', { role: 'img', 'aria-label': 'hidden' }), part] : [part]));
+}

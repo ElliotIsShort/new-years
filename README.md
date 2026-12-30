@@ -79,6 +79,7 @@ Who left the oven on?,Sam,Said at Dave's birthday,2026-03-14
 - `text` and `speaker` are required. `context` is the optional line shown at the reveal. `date` is optional.
 - Header names are flexible: `quote`, `who`, `said by` and `notes` work too. Commas, semicolons or tabs all work, so a spreadsheet export is fine. Put quotes that contain commas in "double quotes".
 - **Spell each speaker the same way every time.** The four options for each quote are the real speaker plus three others picked at random from all speakers. "Sam" and "sam" would count as two people; the setup screen warns about that.
+- **Hide a giveaway** by putting it in [square brackets]: `[Rosa] doesn't need to know`. It can be a name, a place or any words. The TV and phones show a black bar instead, and the TV reveal shows the words highlighted. Ambient mode and Quote of the Year show the whole quote. The setup screen counts the quotes with hidden words.
 - Quotes play in file order. Add `"shuffleQuotes": true` to the settings to mix them up.
 - Extra quotes beyond `quoteCount` (20) aren't played. They're spares for ambient mode before the game starts.
 - Photos must be JPEG, PNG, GIF or WebP. iPhone HEIC files don't show in most browsers, so export them as JPEG.

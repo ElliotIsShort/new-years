@@ -213,6 +213,7 @@ function summaryCard(l) {
   const counts = new Map();
   game.quotes.forEach((q) => counts.set(q.speaker, (counts.get(q.speaker) || 0) + 1));
   const minis = plan.steps.filter((s) => s.type === 'minigame');
+  const hiddenCount = plan.playedQuotes.filter((q) => q.marked).length;
   const installed = listMiniGames();
   const s = game.settings;
   const quoteSecs = plan.quoteTotal * (s.quoteSeconds + s.revealSeconds + s.leaderboardSeconds);
@@ -224,7 +225,7 @@ function summaryCard(l) {
       h('h2', null, game.title),
       h('span.muted', null, l.sourceName ? `from ${l.sourceName}` : '')),
     h('dl.facts', null,
-      h('dt', null, 'Quotes'), h('dd', null, `${plan.quoteTotal} to play${plan.spares.length ? `, ${plan.spares.length} spare` : ''} · ${s.options} options each · ${s.quoteSeconds} s to answer`),
+      h('dt', null, 'Quotes'), h('dd', null, `${plan.quoteTotal} to play${plan.spares.length ? `, ${plan.spares.length} spare` : ''} · ${s.options} options each · ${s.quoteSeconds} s to answer${hiddenCount ? ` · ${hiddenCount} with [hidden] words` : ''}`),
       h('dt', null, 'Speakers'), h('dd.chips', null, [...counts].map(([name, n]) => h('span.chip', null, name, h('small', null, ` ×${n}`)))),
       h('dt', null, 'Mini-games'), h('dd', null, minis.length
         ? minis.map((m) => `${m.name} after quote ${m.after}`).join(' · ')

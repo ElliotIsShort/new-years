@@ -1,6 +1,6 @@
 // Everything the TV shows during the game. Each stage is a "screen": built once when the stage starts,
 // then updated in place as players join, answer and vote.
-import { h, clear, OPTION_LETTERS, ordinal, plural } from '../util.js';
+import { h, clear, OPTION_LETTERS, ordinal, plural, withBlanks, quoteParts } from '../util.js';
 import { avatar } from '../avatar.js';
 import { serverNow } from '../fb.js';
 import { qrElement } from './qr.js';
@@ -142,6 +142,13 @@ function timerRing(ctx) {
   return { el, destroy: () => cancelAnimationFrame(raf) };
 }
 
+/** The full quote at the reveal. Hidden words start as a black bar and show when the answer does. */
+function revealedQuote(quote, prompt) {
+  if (!quote) return withBlanks(prompt);
+  if (!quote.marked) return quote.text;
+  return quoteParts(quote.marked).map((p) => (p.hidden ? h('span.revealed-word', null, p.text) : p.text));
+}
+
 function quoteSizeClass(text) {
   const n = (text || '').length;
   if (n < 45) return 'len-xs';
@@ -262,7 +269,7 @@ function questionScreen(ctx) {
   let body;
   if (current.kind === 'quote') {
     body = h('div.question-body', null,
-      h('blockquote.quote-text', { class: quoteSizeClass(current.prompt) }, h('span.quote-mark', null, '“'), current.prompt),
+      h('blockquote.quote-text', { class: quoteSizeClass(current.prompt) }, h('span.quote-mark', null, '“'), withBlanks(current.prompt)),
       h('div.options-row', { class: options.length > 4 ? 'is-many' : '' }, options.map((o, i) => optionChip(o, i))));
   } else {
     const media = h('div.mg-media');
@@ -375,7 +382,7 @@ function revealScreen(ctx) {
 
   const el = h('div.screen.reveal', { class: current.input?.type === 'grid' ? 'is-grid' : '' },
     topbar(ctx, current.title || ''),
-    isQuote ? h('blockquote.reveal-quote', null, `“${current.prompt}”`) : (current.prompt ? h('div.reveal-quote', null, current.prompt) : null),
+    isQuote ? h('blockquote.reveal-quote', null, '“', revealedQuote(q?.quote, current.prompt), '”') : (current.prompt ? h('div.reveal-quote', null, current.prompt) : null),
     media.childNodes.length ? media : null,
     columns,
     h('div.reveal-bottom', null, answerBanner, summary));

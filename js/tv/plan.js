@@ -1,7 +1,7 @@
 // Turns the loaded game file into the night's running order:
 // quote 1 … quote 5, mini-game, quote 6 … quote 20, winner, Quote of the Year.
 // Everything random is seeded, so the TV rebuilds exactly the same plan after a refresh.
-import { seededRandom, shuffle } from '../util.js';
+import { seededRandom, shuffle, maskedQuote } from '../util.js';
 
 export function speakersOf(quotes) {
   const seen = new Set();
@@ -30,7 +30,8 @@ export function buildPlan({ game, settings, seed, getMiniGame = () => null, asse
       qid: `q${i + 1}`,
       n: i + 1,
       quote,
-      prompt: quote.text,
+      // Hidden words are blanked here, so they never reach Firebase before the reveal.
+      prompt: quote.marked ? maskedQuote(quote.marked) : quote.text,
       input: { type: 'options', options },
       answer: options.indexOf(quote.speaker),
       seconds: settings.quoteSeconds,

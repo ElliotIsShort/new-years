@@ -366,6 +366,16 @@ html.tv body { overflow: hidden; }
   transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
 }
 .show-answer .answer-banner { opacity: 1; transform: none; }
+/* A hidden word stays blacked out until the answer shows, then turns into a yellow highlight. */
+.revealed-word {
+  color: var(--ink);
+  background: var(--yellow);
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background 0.4s, color 0.4s;
+}
+.reveal:not(.show-answer) .revealed-word { background: var(--ink); color: transparent; }
 .speaker-selfies { display: flex; }
 .speaker-selfies .avatar { --size: 5.5em; }
 .speaker-selfies .avatar + .avatar { margin-left: -1em; }
