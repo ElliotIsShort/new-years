@@ -117,6 +117,17 @@ export function plural(n, one, many = `${one}s`) {
 
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
+/** A square of a grid answer, battleship style: rows are letters, columns numbers. Cell 0 is A1, cell cols is B1. */
+export function gridLabel(cols, index) {
+  return `${OPTION_LETTERS[Math.floor(index / cols)] ?? '?'}${(index % cols) + 1}`;
+}
+
+/** "A1", "A1 or B2", "A1, A2 or B2". */
+export function orList(items) {
+  const list = items.map(String);
+  return list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} or ${list.at(-1)}`;
+}
+
 export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

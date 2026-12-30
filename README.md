@@ -16,9 +16,9 @@ Built:
 - **Host controls** on the laptop keyboard, plus a host menu to rename or remove players and end the game.
 - **Refresh-proofing:** the TV, phones and late joiners all recover.
 - **Ambient mode.**
+- **Mini-games**, between quotes: the game file lists them and the TV runs them after quotes 5, 10 and 15. One is built so far, [Spot the AI](#spot-the-ai). [js/minigames/README.md](js/minigames/README.md) explains how to add another. A game file that names a mini-game which isn't installed warns at setup and skips it.
 
 Not built, as the spec asks:
-- **Mini-games.** Only the framework is here. The game file lists them and the TV runs them after quotes 5, 10 and 15, with phone input, timer, reveal and scoring all handled. No actual games exist yet; [js/minigames/README.md](js/minigames/README.md) explains how to add one. A game file that names a mini-game which isn't installed warns at setup and skips it.
 - **Host controls on the host's phone** (the spec's "nice to have"). The laptop keyboard and the host menu do everything.
 
 ## One-time setup
@@ -65,7 +65,7 @@ my-game/
   quotes.csv        ← the quotes (required)
   game.json         ← title and settings (optional)
   ambient/          ← party photos for ambient mode (optional)
-  photos/           ← photos for future mini-games (optional)
+  photos/           ← photos for mini-games, like Spot the AI (optional)
 ```
 
 ### quotes.csv
@@ -119,6 +119,29 @@ All `settings` are optional:
 | `qotyRevealStepSeconds` | 5 | |
 | `ambientSeconds` | 9 | Time per ambient slide. |
 
+### Spot the AI
+
+A real photo of the group, changed with AI. The TV shows the changed photo with a lettered grid over it (A1, A2 …), and everyone taps the square on their phone where they think the change is. The reveal puts the real photo next to the AI one, with the change boxed, the right squares lit up and everyone's selfie in the square they picked.
+
+The photos are only shown on the TV. Phones get a blank grid of the same shape, never the photo.
+
+1. Put each pair in the game folder, named like `photos/beach.jpg` and `photos/beach-ai.jpg`. JPEG, not HEIC.
+2. On the laptop, open `spot-the-ai.html` (there's a link at the bottom of the TV's setup screen) and choose the game folder. It pairs the photos, shades what changed, and draws a box round the biggest change. Fix the box if it's wrong: drag to draw one, × to remove one. **Show the grid** shows which squares will count. A caption is optional; it's shown at the reveal.
+3. **Download game.json** and put it in the folder in place of the old one, or **Copy** the entry into the `miniGames` list yourself. Then load the folder on the TV again.
+
+The entry looks like this. Add `"after"` to choose which quote it follows:
+
+```json
+{ "type": "spot-the-ai", "after": 10, "rounds": [
+  { "real": "photos/beach.jpg", "ai": "photos/beach-ai.jpg", "aspect": 1.333, "areas": [[62, 30, 10, 12]], "caption": "Sam never had a moustache" }
+] }
+```
+
+- `areas`: one box per change, as left, top, width and height in percent of the photo. A square counts as right if a box covers a fifth of it, or a fifth of the box is in it.
+- Scoring is like a quote: 100 for a right square, plus 25 for the fastest right one.
+- Optional, for the whole entry or for one round: `"seconds"` to answer (25), `"revealSeconds"` (15), `"grid": [6, 4]` for the columns and rows (it picks about 20 squares to suit the photo), and `"prompt"`.
+- The sample game plays two made-up rounds after quote 2, so the preview reaches it quickly.
+
 ## On the night
 
 1. Plug the laptop into the TV, open `tv.html` in Chrome or Edge, and press **F** for full screen.
@@ -162,7 +185,7 @@ All `settings` are optional:
 
 - **100 simultaneous connections** on the free plan: plenty for 10 to 20 people plus the TV.
 - Selfies are 256×256 JPEGs, capped at about 45 KB each and usually much smaller. They're stored in the database because Cloud Storage isn't free. A party of 20 uses about 1 MB of the 1 GB allowance.
-- Quotes reach Firebase one at a time as they are played. Mini-game photos never do: they are shown only on the TV.
+- Quotes reach Firebase one at a time as they are played. Mini-game photos never do: they are shown only on the TV, and Spot the AI sends phones only the grid's shape.
 
 ## Testing locally
 
@@ -182,6 +205,7 @@ Open `http://localhost:8080/tv.html?emu=1` and load `examples/sample-game`. The 
 ```
 index.html, tv.html        the two pages
 preview.html               the TV and players on one screen, for testing
+spot-the-ai.html           marks where the AI changed each photo, for Spot the AI
 .github/workflows/         unit tests, and publishing the site and previews
 CLAUDE.md                  instructions for Claude
 database.rules.json        Firebase security rules
@@ -190,7 +214,8 @@ js/settings.js             default game settings
 js/scoring.js              scoring, standings, ties, Quote of the Year tally
 js/tv/                     TV: setup, referee, screens, host keys, ambient mode
 js/phone/                  phone: join, selfie, answer, vote
-js/minigames/              the mini-game framework (no games yet)
+js/minigames/              the mini-game framework and the mini-games (Spot the AI)
+js/tools/                  the Spot the AI marking page
 css/                       styles
 vendor/qrcode.mjs          QR code generator (qrcode-generator, MIT)
 examples/sample-game/      a made-up game folder to try it with

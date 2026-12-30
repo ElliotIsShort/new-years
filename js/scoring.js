@@ -3,7 +3,7 @@
 /**
  * Scores one question.
  * answers: { uid: { choice, at } } where `at` is the Firebase server time of the answer.
- * correct: the right choice, or null when the question has no right answer.
+ * correct: the right choice, a list of right choices when more than one counts, or null when there's no right answer.
  * The single fastest correct answer gets the bonus; answers on the same millisecond share it.
  * Returns { uid: { choice, correct, points, fastest, ms } }.
  */
@@ -12,7 +12,7 @@ export function scoreQuestion({ answers, correct, openAt, pointsCorrect = 100, p
   let fastestAt = Infinity;
   for (const [uid, answer] of Object.entries(answers || {})) {
     if (!answer || typeof answer.choice !== 'number') continue;
-    const isCorrect = correct != null && answer.choice === correct;
+    const isCorrect = isRight(correct, answer.choice);
     results[uid] = {
       choice: answer.choice,
       correct: isCorrect,
@@ -31,6 +31,12 @@ export function scoreQuestion({ answers, correct, openAt, pointsCorrect = 100, p
     }
   }
   return results;
+}
+
+/** Whether a choice matches the right answer: one choice, or any of a list. */
+export function isRight(correct, choice) {
+  if (correct == null) return false;
+  return Array.isArray(correct) ? correct.includes(choice) : choice === correct;
 }
 
 /**
