@@ -9,7 +9,7 @@
 // key pressed twice, can tell the stage has already moved on.
 import { roomRef, get, update, remove, serverNow } from '../fb.js';
 import { scoreQuestion, standings, tallyQoty, podiumGroups } from '../scoring.js';
-import { cleanName, nameKey } from '../util.js';
+import { cleanName, nameKey, gridLabel, orList } from '../util.js';
 
 export class Referee {
   constructor({ room, store, plan, settings, onError }) {
@@ -275,7 +275,7 @@ export class Referee {
     const reveal = step.type === 'quote'
       ? { shown: true, answer: q.answer, speaker: q.quote.speaker, context: q.quote.context || null }
       : { shown: true, answer: q.answer ?? null, answerLabel: q.answerLabel ?? optionLabel(current.input, q.answer) };
-    const duration = (step.type === 'quote' ? this.settings.revealSeconds : this.settings.miniGameRevealSeconds) * 1000;
+    const duration = (step.type === 'quote' ? this.settings.revealSeconds : q.revealSeconds ?? this.settings.miniGameRevealSeconds) * 1000;
     await this.writeState(
       { ...stageBase(s), stage: 'reveal', open: false, openAt: s.openAt, deadline: serverNow() + duration, duration },
       { [`results/${s.qid}`]: results, scores: this.scoreTable(allResults, [s.qid]), [`reveal/${s.qid}`]: reveal },
@@ -427,8 +427,12 @@ function stageBase(s) {
 
 function optionLabel(input, answer) {
   if (!input || answer == null) return null;
-  if (Array.isArray(input.options) && typeof answer === 'number') return input.options[answer] ?? null;
-  return String(answer);
+  const one = (a) => {
+    if (input.type === 'grid' && typeof a === 'number') return gridLabel(input.cols, a);
+    if (Array.isArray(input.options) && typeof a === 'number') return input.options[a] ?? null;
+    return String(a);
+  };
+  return Array.isArray(answer) ? orList(answer.map(one).filter((x) => x != null)) || null : one(answer);
 }
 
 /** Keeps only plain numbers and flags in results, so a mini-game can't write anything odd to the database. */

@@ -19,6 +19,8 @@ const params = new URLSearchParams(location.search);
 // Its room is remembered separately, because previews share a web address (and so storage) with the real game.
 const sampleMode = params.get('sample') === '1';
 const ROOM_KEY = sampleMode ? `quotegame.sample.room:${location.pathname}` : 'quotegame.tv.room';
+// Every file in examples/sample-game. A static site can't list a folder, so a new sample file is added here too.
+const SAMPLE_FILES = ['game.json', 'quotes.csv', 'photos/party.svg', 'photos/party-ai.svg', 'photos/hike.svg', 'photos/hike-ai.svg'];
 let uid = null;
 let loaded = null;     // the game folder that's loaded, plus its plan
 let session = null;    // the room being run
@@ -58,7 +60,7 @@ async function boot() {
 /** Picks the sample room back up after a refresh, or opens a new one. ?fresh=1 always starts again. */
 async function bootSample() {
   showMessage('Loading the sample game…');
-  const entries = await Promise.all(['game.json', 'quotes.csv'].map(async (path) => {
+  const entries = await Promise.all(SAMPLE_FILES.map(async (path) => {
     const res = await fetch(`examples/sample-game/${path}`);
     if (!res.ok) throw new Error(`couldn't load the sample game's ${path} (${res.status})`);
     return { path, file: await res.blob() };
@@ -180,7 +182,9 @@ function showSetup({ message } = {}) {
         h('button.btn', { type: 'button', onclick: () => toggleFullscreen() }, 'Full screen'))),
     h('footer.setup-foot.muted', null,
       usingEmulator ? 'Using the local Firebase emulators. ' : '',
-      'Keys during the game: Enter start · Space skip · P pause · H host menu · A ambient · ? all keys'));
+      'Keys during the game: Enter start · Space skip · P pause · H host menu · A ambient · ? all keys',
+      h('br'),
+      h('a', { href: 'spot-the-ai.html', target: '_blank', rel: 'noopener' }, 'Mark the photos for Spot the AI')));
 
   root.addEventListener('dragover', (e) => { e.preventDefault(); root.classList.add('is-dragging'); });
   root.addEventListener('dragleave', (e) => { if (e.target === root) root.classList.remove('is-dragging'); });
@@ -213,7 +217,7 @@ function summaryCard(l) {
   const s = game.settings;
   const quoteSecs = plan.quoteTotal * (s.quoteSeconds + s.revealSeconds + s.leaderboardSeconds);
   const miniSecs = minis.reduce((sum, m) => sum + s.miniGameIntroSeconds + s.leaderboardSeconds
-    + m.questions.reduce((t, q) => t + q.seconds + s.miniGameRevealSeconds, 0), 0);
+    + m.questions.reduce((t, q) => t + q.seconds + (q.revealSeconds ?? s.miniGameRevealSeconds), 0), 0);
   const minutes = Math.round((quoteSecs + miniSecs + s.qotyVoteSeconds + 120) / 60);
   return h('section.setup-card.summary', null,
     h('div.summary-head', null,

@@ -5,7 +5,7 @@ import {
   connect, isConfigured, roomRef, onValue, get, set, update, serverTimestamp, onDisconnect, serverNow,
   onConnectionChange, ref, db,
 } from '../fb.js';
-import { h, clear, nameKey, cleanName, normalizeRoomCode, ordinal, OPTION_LETTERS, plural } from '../util.js';
+import { h, clear, nameKey, cleanName, normalizeRoomCode, ordinal, OPTION_LETTERS, plural, gridLabel } from '../util.js';
 import { avatar } from '../avatar.js';
 import { makeSelfie } from './selfie.js';
 
@@ -383,15 +383,18 @@ function questionScreen() {
     body = h('div.q-status.is-late', null, h('div.status-big', null, 'Too late!'), h('p.muted', null, 'That answer arrived after the timer ran out, so it didn’t count.'));
   } else if (answered) {
     const label = input.type === 'slider' ? sliderText(input, answered.choice) : options[answered.choice];
+    const plain = input.type === 'slider' ? label : input.type === 'grid' ? `Square ${gridLabel(input.cols, answered.choice)}` : null;
     body = h('div.q-status.is-locked', null,
       h('div.status-big', null, 'Locked in'),
-      input.type === 'slider' ? h('div.locked-pick', null, label) : h('div.locked-pick', { style: { '--opt': `var(--opt-${answered.choice % 8})` } },
+      plain != null ? h('div.locked-pick', null, plain) : h('div.locked-pick', { style: { '--opt': `var(--opt-${answered.choice % 8})` } },
         h('span.opt-letter', null, OPTION_LETTERS[answered.choice]), h('span', null, label ?? '')),
       data.myAnswer ? null : h('p.muted.small', null, 'Sending…'));
   } else if (!s.open) {
     body = h('div.q-status', null, h('div.status-big', null, 'Time’s up!'), h('p.muted', null, 'Eyes on the TV.'));
   } else if (input.type === 'slider') {
     body = sliderInput(input, (value) => sendAnswer(s.qid, value));
+  } else if (input.type === 'grid') {
+    body = gridInput(input, (cell) => sendAnswer(s.qid, cell));
   } else {
     body = h('div.answer-grid', { class: options.length > 4 ? 'is-many' : '' }, options.map((label, i) =>
       h('button.answer-btn', {
@@ -418,6 +421,16 @@ function sliderInput(input, onLock) {
   return h('div.slider-box', null, value, range,
     h('div.slider-ends', null, h('span', null, sliderText(input, input.min)), h('span', null, sliderText(input, input.max))),
     h('button.btn.btn-primary.btn-block.btn-big', { type: 'button', onclick: () => onLock(Number(range.value)) }, 'Lock it in'));
+}
+
+/** A blank grid the shape of the photo on the TV, with the same square labels. The photo itself never comes here. */
+function gridInput(input, onPick) {
+  const cells = Array.from({ length: input.cols * input.rows }, (_, i) => h('button.grid-cell', {
+    type: 'button', onclick: () => onPick(i), 'aria-label': `Square ${gridLabel(input.cols, i)}`,
+  }, gridLabel(input.cols, i)));
+  return h('div.grid-box', null,
+    h('div.grid-pick', { style: { '--cols': input.cols, '--rows': input.rows, '--aspect': input.aspect || input.cols / input.rows } }, cells),
+    h('p.muted.small.center-text', null, 'Find the square on the TV, then tap it here. Your first tap counts.'));
 }
 
 function sendAnswer(qid, choice) {

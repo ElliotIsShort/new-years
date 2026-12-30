@@ -130,10 +130,19 @@ export function normalizeQuestion(raw, qid, settings) {
     if (input.labels && !Array.isArray(input.labels)) return 'slider labels must be a list';
   } else if (input.type === 'player') {
     // Options are filled in with the players in the room when the question opens.
+  } else if (input.type === 'grid') {
+    const cols = Number(input.cols);
+    const rows = Number(input.rows);
+    if (![cols, rows].every((n) => Number.isInteger(n) && n >= 1 && n <= 8) || cols * rows < 2) return 'grid needs 1 to 8 columns and rows, and at least 2 squares';
+    const aspect = Number(input.aspect) || cols / rows;
+    input.cols = cols;
+    input.rows = rows;
+    input.aspect = Math.round(Math.min(4, Math.max(0.25, aspect)) * 1000) / 1000;
   } else {
     return `unknown input type "${input.type}"`;
   }
   const seconds = Math.max(5, Math.min(120, Number(raw.seconds) || settings.quoteSeconds));
+  const revealSeconds = raw.revealSeconds != null && Number(raw.revealSeconds) ? Math.max(3, Math.min(60, Number(raw.revealSeconds))) : null;
   return {
     type: 'minigame-question',
     qid,
@@ -142,6 +151,7 @@ export function normalizeQuestion(raw, qid, settings) {
     answer: raw.answer ?? null,
     answerLabel: raw.answerLabel ?? null,
     seconds,
+    revealSeconds,
     data: raw.data ?? null,
     renderQuestion: typeof raw.renderQuestion === 'function' ? raw.renderQuestion : null,
     renderReveal: typeof raw.renderReveal === 'function' ? raw.renderReveal : null,

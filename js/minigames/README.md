@@ -1,6 +1,9 @@
 # Mini-games
 
-None are built yet. This folder holds the plumbing for adding them later. A mini-game is one JavaScript file that registers itself. The TV runs it between quotes, using the same phones, timer, reveal and scoring as the quotes do.
+A mini-game is one JavaScript file that registers itself. The TV runs it between quotes, using the same phones, timer, reveal and scoring as the quotes do.
+
+Built so far:
+- **Spot the AI** ([spot-the-ai.js](spot-the-ai.js)): find the AI change in a photo by tapping a square of a grid. The main README covers setting it up, and [spot-the-ai.html](../../spot-the-ai.html) marks where each change is. It's the example to copy for a game that shows photos and draws its own reveal.
 
 ## Adding one
 
@@ -73,9 +76,10 @@ Throwing an error, or returning no usable questions, skips the game with a warni
 {
   prompt: 'Whose baby photo is this?',   // shown on the TV and on phones
   input: { type: 'options', options: ['Sam', 'Priya', 'Mo', 'Chloe'] },
-  answer: 2,                 // index of the right option (or the right slider value); null for no right answer
+  answer: 2,                 // index of the right option (or the right slider value); a list like [2, 3] if more than one is right; null for no right answer
   answerLabel: 'Mo',         // optional: what the reveal shows as the answer (defaults to the option text)
   seconds: 15,               // optional: answer time, 5–120 (defaults to quoteSeconds)
+  revealSeconds: 12,         // optional: how long the reveal stays up, 3–60 (defaults to miniGameRevealSeconds)
   data: { … },               // optional: anything your own score() or draw hooks need later
   renderQuestion(el, api) { … },   // optional: draw extra things on the TV, e.g. the photo
   renderReveal(el, api) { … },     // optional: the same, for the reveal
@@ -91,6 +95,7 @@ The shorthand `options: [...]` without `input` means `input: { type: 'options', 
 | `{ type: 'options', options: [...] }` | 2 to 8 big buttons. | The option's index. |
 | `{ type: 'slider', min, max, step, labels? }` | A slider and a "Lock it in" button. `labels` names each step, e.g. month names. | The number. |
 | `{ type: 'player' }` | One button per player in the room, filled in when the question opens. | The player's index; `optionIds[choice]` is their ID. |
+| `{ type: 'grid', cols, rows, aspect }` | A blank grid of 1 to 8 columns and rows, labelled A1, A2 … row by row, at `aspect` (width ÷ height). For pointing at part of a photo the TV shows: draw the same grid over it. | The square's index: 0 is A1, `cols` is B1. |
 
 Phones get the prompt and options only. `answer` and `data` stay on the TV until the reveal, so nobody can find the answer by poking at the network traffic.
 
@@ -113,7 +118,7 @@ Phones get the prompt and options only. `answer` and `data` stay on the TV until
 | `elapsedMs()`, `durationMs()`, `isPaused()` | Timer state: e.g. un-blur a photo as time runs out (poll them with `requestAnimationFrame`). |
 | `onCleanup(fn)` | Runs when the screen changes: cancel timers and animation frames here. |
 
-The TV already draws the prompt, the option chips, the timer, who has answered, and the reveal columns with everyone's avatars. The hooks only add to that.
+The TV already draws the prompt, the option chips, the timer, who has answered, and the reveal columns with everyone's avatars. The hooks only add to that. A `grid` question is the exception: it has no reveal columns, so `renderReveal` shows who picked what itself.
 
 ## Scoring
 

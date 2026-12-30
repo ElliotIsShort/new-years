@@ -5,7 +5,16 @@
     "quoteCount": 20,
     "quoteSeconds": 20
   },
-  "miniGames": [],
+  "miniGames": [
+    {
+      "type": "spot-the-ai",
+      "after": 2,
+      "rounds": [
+        { "real": "photos/party.svg", "ai": "photos/party-ai.svg", "aspect": 1.333, "areas": [[46, 28, 8, 12]], "caption": "Nobody wore a party hat. Nobody." },
+        { "real": "photos/hike.svg", "ai": "photos/hike-ai.svg", "aspect": 1.5, "areas": [[59, 54, 6.5, 21.5]], "caption": "There are no flamingos in the Lake District." }
+      ]
+    }
+  ],
   "ambient": {
     "folder": "ambient"
   }

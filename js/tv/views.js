@@ -4,7 +4,7 @@ import { h, clear, OPTION_LETTERS, ordinal, plural } from '../util.js';
 import { avatar } from '../avatar.js';
 import { serverNow } from '../fb.js';
 import { qrElement } from './qr.js';
-import { podiumGroups } from '../scoring.js';
+import { podiumGroups, isRight } from '../scoring.js';
 import { confetti } from './confetti.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -320,7 +320,9 @@ function revealScreen(ctx) {
     .sort((a, b) => a[1].ms - b[1].ms);
 
   let columns = null;
-  if (current.input?.type === 'slider') {
+  if (current.input?.type === 'grid') {
+    // The mini-game draws the grid and who picked which square itself, in renderReveal.
+  } else if (current.input?.type === 'slider') {
     const rows = Object.entries(results).filter(([uid]) => players[uid])
       .sort((a, b) => b[1].points - a[1].points || Math.abs(a[1].choice - reveal.answer) - Math.abs(b[1].choice - reveal.answer));
     columns = h('div.slider-results', null, rows.map(([uid, r]) => h('div.slider-row', { class: r.points ? 'is-scored' : '' },
@@ -330,7 +332,7 @@ function revealScreen(ctx) {
   } else {
     columns = h('div.reveal-cols', { style: { '--cols': Math.max(1, options.length) } }, options.map((label, i) => {
       const list = pickers(i);
-      const correct = reveal.answer === i;
+      const correct = isRight(reveal.answer, i);
       return h('div.rcol', { class: correct ? 'is-correct' : 'is-wrong', style: { '--opt': `var(--opt-${i % 8})` } },
         h('div.rcol-head', null, h('span.opt-letter', null, OPTION_LETTERS[i]), h('span.opt-name', null, label)),
         h('div.rcol-stack', null, list.map(([uid, r]) => h('div.rpick', null,
@@ -371,7 +373,7 @@ function revealScreen(ctx) {
     try { q.renderReveal(media, pluginApi(ctx, q, cleanups)); } catch (err) { console.error(err); }
   }
 
-  const el = h('div.screen.reveal', null,
+  const el = h('div.screen.reveal', { class: current.input?.type === 'grid' ? 'is-grid' : '' },
     topbar(ctx, current.title || ''),
     isQuote ? h('blockquote.reveal-quote', null, `“${current.prompt}”`) : (current.prompt ? h('div.reveal-quote', null, current.prompt) : null),
     media.childNodes.length ? media : null,

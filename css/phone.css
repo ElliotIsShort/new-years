@@ -117,6 +117,35 @@ select.text-input { appearance: none; background-image: linear-gradient(45deg, t
 .slider { width: 100%; accent-color: var(--red); height: 2.2rem; }
 .slider-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.9rem; }
 
+/* A grid answer: the shape of the photo on the TV, kept short enough to fit under the prompt. */
+.grid-box { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
+.grid-pick {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  width: min(100%, calc(62svh * var(--aspect)));
+  aspect-ratio: var(--aspect);
+  gap: var(--border);
+  border: var(--border-thick) solid var(--ink);
+  box-shadow: 0.3rem 0.3rem 0 var(--ink);
+  background: var(--ink);
+}
+.grid-cell {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper-bright);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.grid-cell:active { background: var(--yellow); }
+
 /* ----- results ----- */
 .reveal-card { margin: auto 0; text-align: center; padding: 2.2rem 1.3rem; }
 .reveal-headline { font-family: var(--font-display); font-size: 3.2rem; font-weight: 900; text-transform: uppercase; line-height: 0.95; }
