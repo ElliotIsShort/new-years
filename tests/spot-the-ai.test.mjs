@@ -94,7 +94,7 @@ test('rounds: a marked round becomes a grid question with the right squares', ()
   assert.equal(q.answerLabel, 'C4');
   assert.equal(q.prompt, DEFAULT_PROMPT);
   assert.equal(q.seconds, 25);
-  assert.equal(q.revealSeconds, 15);
+  assert.equal(q.revealSeconds, 20);
   assert.equal(q.data.real, 'real.jpg');
   assert.equal(q.data.caption, 'A flamingo');
 });

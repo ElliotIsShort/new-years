@@ -1,6 +1,7 @@
 // Spot the AI: a real photo of the group has been changed with AI. The TV shows the changed photo with a
 // lettered grid over it, and players tap the square on their phone where they think the change is. The reveal
-// puts the real photo next to the AI one, with the change boxed and everyone's pick in its square.
+// shows the AI photo on its own, fades the real photo in over it, then puts the two side by side with the right
+// squares lit up and everyone's pick in its square.
 //
 // The photos stay on the TV: phones only get a blank grid of the same shape (see the "grid" input type).
 // Mark where the change is with spot-the-ai.html, which writes the game file entry:
@@ -16,9 +17,14 @@ import { gridLabel, orList } from '../util.js';
 
 export const DEFAULT_PROMPT = 'Spot the AI! Tap the square where the photo was changed.';
 const DEFAULT_SECONDS = 25;
-const DEFAULT_REVEAL_SECONDS = 15;
+const DEFAULT_REVEAL_SECONDS = 20;
 const MAX_PICKS_SHOWN = 4;
-const PICKS_SECONDS = 6;   // how long the reveal shows who picked which square before fading them
+const PICKS_SECONDS = 6;   // how long the side-by-side shows who picked which square before fading them
+// The reveal's steps, for a 20-second reveal (shorter reveals squeeze them): the AI photo on its own, then the
+// real photo fades in over it, then the side-by-side.
+const REAL_AT_MS = 2500;
+const COMPARE_AT_MS = 7000;
+const STEPS_FOR_MS = 20000;
 
 /** Picks a grid of about `target` squares, roughly square in shape, for a photo of this width ÷ height. */
 export function gridShape(aspect, target = 20) {
@@ -159,10 +165,6 @@ function gridOverlay(api, input, cellContent = () => null, cellClass = () => '')
       cellContent(i))));
 }
 
-function areaBoxes(api, areas) {
-  return areas.map(([x, y, w, hgt]) => api.h('div.sta-area', { style: { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${hgt}%` } }));
-}
-
 function renderQuestion(el, api) {
   const { input, data } = api.question;
   el.classList.add('sta-media');
@@ -194,21 +196,37 @@ function renderReveal(el, api) {
       uids.length > shown.length ? h('span.sta-more', null, `+${uids.length - shown.length}`) : null);
   };
 
+  // The side-by-side: the real photo, and the AI one with the grid, the right squares and everyone's picks.
   const aiFrame = photoFrame(api, data.ai, input, 'AI');
-  aiFrame.append(gridOverlay(api, input, picks, (i) => [right.has(i) ? 'is-right' : '', byCell.has(i) ? 'has-picks' : ''].join(' ')), ...areaBoxes(api, data.areas));
+  aiFrame.append(gridOverlay(api, input, picks, (i) => [right.has(i) ? 'is-right' : '', byCell.has(i) ? 'has-picks' : ''].join(' ')));
   const sides = [];
-  if (data.real) {
-    const realFrame = photoFrame(api, data.real, input, 'Real');
-    realFrame.append(...areaBoxes(api, data.areas));
-    sides.push(photoSide(api, realFrame, 'is-real'));
-  }
+  if (data.real) sides.push(photoSide(api, photoFrame(api, data.real, input, 'Real'), 'is-real'));
   sides.push(photoSide(api, aiFrame));
-  el.classList.add('sta-media');
-  el.append(h('div.sta-pair', { class: sides.length > 1 ? 'is-two' : '' }, sides),
-    data.caption ? h('div.sta-caption', null, data.caption) : null);
-  // After a few seconds the picks fade, so the rest of the reveal shows the change itself.
-  const settle = setTimeout(() => el.classList.add('is-settled'), PICKS_SECONDS * 1000);
-  api.onCleanup(() => clearTimeout(settle));
+  const compare = h('div.sta-pair', { class: sides.length > 1 ? 'is-two' : '' }, sides);
+
+  // Before it: the AI photo on its own, with the real one ready to fade in over the top.
+  let flip = null;
+  if (data.real) {
+    const frame = photoFrame(api, data.ai, input, 'AI');
+    frame.append(h('img.sta-over', { src: api.asset(data.real), alt: '', draggable: 'false' }), h('div.sta-tag.is-light.sta-over', null, 'Real'));
+    flip = photoSide(api, frame, 'sta-flip');
+  }
+
+  el.classList.add('sta-media', 'is-reveal');
+  el.append(h('div.sta-views', null, flip, compare), data.caption ? h('div.sta-caption', null, data.caption) : null);
+  const timers = [];
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const squeeze = Math.min(1, ((api.question.revealSeconds || DEFAULT_REVEAL_SECONDS) * 1000) / STEPS_FOR_MS);
+  const compareAt = flip ? COMPARE_AT_MS * squeeze : 0;
+  if (flip) {
+    at(REAL_AT_MS * squeeze, () => el.classList.add('is-real-over'));
+    at(compareAt, () => el.classList.add('is-compare'));
+  } else {
+    el.classList.add('is-real-over', 'is-compare');
+  }
+  // A few seconds into the side-by-side the picks fade, so the rest of the reveal shows the photos themselves.
+  at(compareAt + PICKS_SECONDS * 1000, () => el.classList.add('is-settled'));
+  api.onCleanup(() => timers.forEach(clearTimeout));
 }
 
 /** Each photo sits in its own box, which it fills as far as its shape allows. */

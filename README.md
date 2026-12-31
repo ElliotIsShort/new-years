@@ -122,7 +122,7 @@ All `settings` are optional:
 
 ### Spot the AI
 
-A real photo of the group, changed with AI. The TV shows the changed photo with a lettered grid over it (A1, A2 …), and everyone taps the square on their phone where they think the change is. The reveal puts the real photo next to the AI one, with the change boxed, the right squares lit up and everyone's selfie in the square they picked.
+A real photo of the group, changed with AI. The TV shows the changed photo with a lettered grid over it (A1, A2 …), and everyone taps the square on their phone where they think the change is. The reveal shows the AI photo on its own, then fades the real photo in over it so everyone can see what changed. Then it puts the two side by side, with the right squares lit up and everyone's selfie in the square they picked.
 
 The photos are only shown on the TV. Phones get a blank grid of the same shape, never the photo.
 
@@ -140,7 +140,7 @@ The entry looks like this. Add `"after"` to choose which quote it follows:
 
 - `areas`: one box per change, as left, top, width and height in percent of the photo. A square counts as right if a box covers a fifth of it, or a fifth of the box is in it.
 - Scoring is like a quote: 100 for a right square, plus 25 for the fastest right one.
-- Optional, for the whole entry or for one round: `"seconds"` to answer (25), `"revealSeconds"` (15), `"grid": [6, 4]` for the columns and rows (it picks about 20 squares to suit the photo), and `"prompt"`.
+- Optional, for the whole entry or for one round: `"seconds"` to answer (25), `"revealSeconds"` (20), `"grid": [6, 4]` for the columns and rows (it picks about 20 squares to suit the photo), and `"prompt"`.
 - The sample game plays two made-up rounds after quote 2, so the preview reaches it quickly.
 
 ## On the night
