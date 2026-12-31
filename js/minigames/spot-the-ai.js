@@ -3,6 +3,8 @@
 // shows the AI photo on its own, fades the real photo in over it, then puts the two side by side with the right
 // squares lit up and everyone's pick in its square.
 //
+// The grid only appears on the TV halfway through the time to answer, so everyone looks at the photo first.
+//
 // The photos stay on the TV: phones only get a blank grid of the same shape (see the "grid" input type).
 // Mark where the change is with spot-the-ai.html, which writes the game file entry:
 //
@@ -19,6 +21,7 @@ export const DEFAULT_PROMPT = 'Spot the AI! Tap the square where the photo was c
 const DEFAULT_SECONDS = 25;
 const DEFAULT_REVEAL_SECONDS = 20;
 const MAX_PICKS_SHOWN = 4;
+const GRID_AFTER = 0.5;    // the grid appears over the photo after this share of the time to answer
 const PICKS_SECONDS = 6;   // how long the side-by-side shows who picked which square before fading them
 // The reveal's steps, for a 20-second reveal (shorter reveals squeeze them): the AI photo on its own, then the
 // real photo fades in over it, then the side-by-side.
@@ -167,10 +170,22 @@ function gridOverlay(api, input, cellContent = () => null, cellClass = () => '')
 
 function renderQuestion(el, api) {
   const { input, data } = api.question;
-  el.classList.add('sta-media');
+  el.classList.add('sta-media', 'is-grid-hidden');
   const frame = photoFrame(api, data.ai, input);
   frame.append(gridOverlay(api, input));
   el.append(photoSide(api, frame));
+  // The photo shows on its own for the first half of the time, then the grid fades in over it. This follows the
+  // TV's timer, so it holds while paused and picks up in the right place after a refresh.
+  const check = () => {
+    const total = api.durationMs();
+    if (total && api.elapsedMs() >= total * GRID_AFTER) {
+      el.classList.remove('is-grid-hidden');
+      clearInterval(timer);
+    }
+  };
+  const timer = setInterval(check, 200);
+  check();
+  api.onCleanup(() => clearInterval(timer));
 }
 
 function renderReveal(el, api) {
