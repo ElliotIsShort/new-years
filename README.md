@@ -14,6 +14,7 @@ Built:
 - **Each quote:** 20 seconds to answer, the reveal and the leaderboard. Scoring is 100 for a correct answer plus 25 for the fastest correct one.
 - **The ending:** the winner podium (3rd, 2nd, 1st), then Quote of the Year: everyone ranks a top 3, followed by the reveal and the full ranked list.
 - **Host controls** on the laptop keyboard, plus a host menu to rename or remove players and end the game.
+- **Sound effects** on the TV: answers locking in, the last five seconds, drum rolls, reveals and a fanfare for the winner. Phones stay silent.
 - **Refresh-proofing:** the TV, phones and late joiners all recover.
 - **Ambient mode.**
 - **Mini-games**, between quotes: the game file lists them and the TV runs them after quotes 5, 10 and 15. One is built so far, [Spot the AI](#spot-the-ai). [js/minigames/README.md](js/minigames/README.md) explains how to add another. A game file that names a mini-game which isn't installed warns at setup and skips it.
@@ -119,6 +120,7 @@ All `settings` are optional:
 | `qotyVoteSeconds` | 90 | Quote of the Year voting time. It ends early once everyone has voted. |
 | `qotyRevealStepSeconds` | 5 | |
 | `ambientSeconds` | 9 | Time per ambient slide. |
+| `sounds` | true | Sound effects on the TV. M turns them on and off during the game. |
 
 ### Spot the AI
 
@@ -147,16 +149,18 @@ The entry looks like this. Add `"after"` to choose which quote it follows:
 
 1. Plug the laptop into the TV, open `tv.html` in Chrome or Edge, and press **F** for full screen.
 2. **Choose folder** (or drag the folder onto the page). Check the summary and any warnings, then **Create room**.
-3. The lobby shows the QR code and the room code. People scan, pick a name, and take a selfie or skip it. If they're quoted, they can say which speaker they are, and their selfie then shows up when their quote is revealed.
-4. Press **Enter** to start. After that it runs itself: quote → reveal → leaderboard → next quote … → winner podium.
-5. Press **Space** for Quote of the Year. Everyone ranks their top 3 on their phone, and the TV lights up each person as they vote. Then come 3rd, 2nd and the winner, and **Space** again for every quote ranked.
-6. When the party's over: **H → End game and delete room** removes the room, players, selfies and answers from Firebase. The game folder on the laptop is untouched.
+3. Check the sound: the laptop should be playing through the TV or a speaker. Press **M** twice in the lobby to hear a test blip.
+4. The lobby shows the QR code and the room code. People scan, pick a name, and take a selfie or skip it. If they're quoted, they can say which speaker they are, and their selfie then shows up when their quote is revealed.
+5. Press **Enter** to start. After that it runs itself: quote → reveal → leaderboard → next quote … → winner podium.
+6. Press **Space** for Quote of the Year. Everyone ranks their top 3 on their phone, and the TV lights up each person as they vote. Then come 3rd, 2nd and the winner, and **Space** again for every quote ranked.
+7. When the party's over: **H → End game and delete room** removes the room, players, selfies and answers from Firebase. The game folder on the laptop is untouched.
 
 | Key | |
 |---|---|
 | Enter | Start the game (from the lobby). |
 | Space | Skip ahead to the next step. |
 | P | Pause / resume. Phones show "Paused" and the timer freezes. |
+| M | Sound effects on / off. |
 | E (twice) | End the quiz early and go straight to the winner. |
 | A | Ambient mode on/off. It pauses a running game; press P to carry on. |
 | H | Host menu: rename or remove players, end the game. You can also click a player in the lobby. |
@@ -179,6 +183,7 @@ The entry looks like this. Add `"after"` to choose which quote it follows:
 - **The TV refreshes or the laptop restarts:** open `tv.html` again. The game folder is kept in the browser, so the game picks up where it left off; the current quote restarts its timer.
   - If the browser lost the folder, it asks for the same folder again.
   - Opening `tv.html` in a second tab takes over, and the old tab steps aside.
+- **No sound after a refresh:** browsers block sound until you press a key or click on the page. Pressing F for full screen is enough. Otherwise press M, and check the laptop's volume and sound output.
 - **Someone joins late:** they start on 0 from the next quote.
 - **A rude or duplicated name:** H → Rename, or Remove. Names must be unique in the room ("That name's taken, try another").
 
@@ -213,7 +218,7 @@ database.rules.json        Firebase security rules
 js/firebase-config.js      your Firebase settings
 js/settings.js             default game settings
 js/scoring.js              scoring, standings, ties, Quote of the Year tally
-js/tv/                     TV: setup, referee, screens, host keys, ambient mode
+js/tv/                     TV: setup, referee, screens, host keys, sounds, ambient mode
 js/phone/                  phone: join, selfie, answer, vote
 js/minigames/              the mini-game framework and the mini-games (Spot the AI)
 js/tools/                  the Spot the AI marking page

@@ -116,6 +116,7 @@ Phones get the prompt and options only. `answer` and `data` stay on the TV until
 | `avatarFor(uid, className?)` | A player's selfie or initials, as an element. |
 | `results()` / `reveal()` | During the reveal: `{ uid: { choice, correct, points, fastest, ms } }` and `{ answer, answerLabel }`. |
 | `elapsedMs()`, `durationMs()`, `isPaused()` | Timer state: e.g. un-blur a photo as time runs out (poll them with `requestAnimationFrame`). |
+| `sound(name)` | Plays one of the sound effects in [js/tv/sounds.js](../tv/sounds.js), e.g. `api.sound('shimmer')`. The TV already plays the usual ones; a `grid` question plays its own at the reveal. |
 | `onCleanup(fn)` | Runs when the screen changes: cancel timers and animation frames here. |
 
 The TV already draws the prompt, the option chips, the timer, who has answered, and the reveal columns with everyone's avatars. The hooks only add to that. A `grid` question is the exception: it has no reveal columns, so `renderReveal` shows who picked what itself.
