@@ -252,6 +252,8 @@ html.tv body { overflow: hidden; }
   padding: 0.05em 0.6em;
 }
 .is-real .sta-tag, .sta-tag.is-light { background: var(--paper-bright); color: var(--ink); }
+.sta-grid { transition: opacity 0.8s ease; }
+.sta-media.is-grid-hidden .sta-grid { opacity: 0; }
 .sta-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
 .sta-cell {
   position: relative;

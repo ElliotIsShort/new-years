@@ -122,7 +122,7 @@ All `settings` are optional:
 
 ### Spot the AI
 
-A real photo of the group, changed with AI. The TV shows the changed photo with a lettered grid over it (A1, A2 …), and everyone taps the square on their phone where they think the change is. The reveal shows the AI photo on its own, then fades the real photo in over it so everyone can see what changed. Then it puts the two side by side, with the right squares lit up and everyone's selfie in the square they picked.
+A real photo of the group, changed with AI. The TV shows the changed photo, and halfway through the time to answer a lettered grid (A1, A2 …) appears over it. Everyone taps the square on their phone where they think the change is. The reveal shows the AI photo on its own, then fades the real photo in over it so everyone can see what changed. Then it puts the two side by side, with the right squares lit up and everyone's selfie in the square they picked.
 
 The photos are only shown on the TV. Phones get a blank grid of the same shape, never the photo.
 
