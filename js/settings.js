@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   qotyRevealStepSeconds: 5,
   ambientSeconds: 9,       // how long each ambient slide stays up
   ambientFolder: 'ambient',
+  sounds: true,            // sound effects on the TV; M turns them on and off during the game
 };
 
 const LIMITS = {

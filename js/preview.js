@@ -60,6 +60,7 @@ keys.append(
   button('Pause', () => press('p')),
   button('End quiz', () => press('e', 2)),
   button('Ambient', () => press('a')),
+  button('Sound', () => press('m')),
   button('Restart', () => loadTv({ fresh: 1 })),
 );
 

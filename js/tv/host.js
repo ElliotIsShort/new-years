@@ -1,6 +1,7 @@
 // Host controls on the TV laptop: keyboard shortcuts, the host menu (rename/remove players, end game),
 // the help card and small toasts.
 import { h, clear, plural } from '../util.js';
+import { soundsOn, toggleSounds } from './sounds.js';
 
 const STAGE_NAMES = {
   lobby: 'Lobby', question: 'Answering', reveal: 'Reveal', leaderboard: 'Leaderboard', intro: 'Mini-game intro',
@@ -12,6 +13,7 @@ export const KEYS = [
   ['Enter', 'Start the game (from the lobby)'],
   ['Space', 'Skip ahead to the next step'],
   ['P', 'Pause or resume'],
+  ['M', 'Sound effects on or off'],
   ['E', 'End the quiz early (press twice): straight to the winner'],
   ['A', 'Ambient mode: photos and quotes on a loop'],
   ['H', 'Host menu: rename or remove players, end the game'],
@@ -91,6 +93,7 @@ export class HostControls {
     if (key === 'h' || key === 'H') { this.togglePanel(); return; }
     if (key === 'a' || key === 'A') { this.toggleAmbient(); return; }
     if (key === 'f' || key === 'F') { toggleFullscreen(); return; }
+    if (key === 'm' || key === 'M') { this.toggleSound(); return; }
     if (this.ambient.isOn && (key === ' ' || key === 'Enter')) {
       e.preventDefault();
       this.ambient.stop();
@@ -120,6 +123,11 @@ export class HostControls {
     const players = this.store.playerList();
     if (!players.length && !this.confirmTwice('start', 'Nobody has joined yet. Press Enter again to start anyway.')) return;
     this.referee.start();
+  }
+
+  toggleSound() {
+    toast(toggleSounds() ? 'Sound effects on.' : 'Sound effects off.');
+    this.update();
   }
 
   toggleAmbient() {
@@ -226,6 +234,7 @@ export class HostControls {
           if (this.confirmTwice('end', 'Click again to end the quiz now and go to the winner.')) { this.closePanel(); this.referee.endEarly(); }
         }) : null,
         button(this.ambient.isOn ? 'Leave ambient mode (A)' : 'Ambient mode (A)', () => { this.closePanel(); this.toggleAmbient(); }),
+        button(soundsOn() ? 'Sound off (M)' : 'Sound on (M)', () => this.toggleSound()),
         button('Full screen (F)', () => toggleFullscreen())),
       h('h3', null, players.length ? plural(players.length, 'player') : 'No players yet'),
       h('div.panel-list', null, rows),

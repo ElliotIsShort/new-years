@@ -181,6 +181,7 @@ function renderQuestion(el, api) {
     if (total && api.elapsedMs() >= total * GRID_AFTER) {
       el.classList.remove('is-grid-hidden');
       clearInterval(timer);
+      api.sound('grid');
     }
   };
   const timer = setInterval(check, 200);
@@ -233,11 +234,19 @@ function renderReveal(el, api) {
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
   const squeeze = Math.min(1, ((api.question.revealSeconds || DEFAULT_REVEAL_SECONDS) * 1000) / STEPS_FOR_MS);
   const compareAt = flip ? COMPARE_AT_MS * squeeze : 0;
+  const result = Object.values(results).some((r) => r.correct) ? 'correct' : 'wrong';
   if (flip) {
-    at(REAL_AT_MS * squeeze, () => el.classList.add('is-real-over'));
-    at(compareAt, () => el.classList.add('is-compare'));
+    at(REAL_AT_MS * squeeze, () => {
+      el.classList.add('is-real-over');
+      api.sound('shimmer');
+    });
+    at(compareAt, () => {
+      el.classList.add('is-compare');
+      api.sound(result);
+    });
   } else {
     el.classList.add('is-real-over', 'is-compare');
+    api.sound(result);
   }
   // A few seconds into the side-by-side the picks fade, so the rest of the reveal shows the photos themselves.
   at(compareAt + PICKS_SECONDS * 1000, () => el.classList.add('is-settled'));

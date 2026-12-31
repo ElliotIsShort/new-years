@@ -12,6 +12,7 @@ import { Referee } from './referee.js';
 import { Views } from './views.js';
 import { HostControls, toast, toggleFullscreen } from './host.js';
 import { Ambient } from './ambient.js';
+import { setUpSounds, useSoundSetting } from './sounds.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -28,6 +29,7 @@ let setupAmbient = null;
 let pendingResume = null; // { room, seed, fingerprint } when a room is waiting for its game folder
 
 async function boot() {
+  setUpSounds();
   if (!isConfigured()) return showNotConfigured();
   showMessage('Connecting to Firebase…');
   try {
@@ -182,7 +184,7 @@ function showSetup({ message } = {}) {
         h('button.btn', { type: 'button', onclick: () => toggleFullscreen() }, 'Full screen'))),
     h('footer.setup-foot.muted', null,
       usingEmulator ? 'Using the local Firebase emulators. ' : '',
-      'Keys during the game: Enter start · Space skip · P pause · H host menu · A ambient · ? all keys',
+      'Keys during the game: Enter start · Space skip · P pause · M sound · H host menu · A ambient · ? all keys',
       h('br'),
       h('a', { href: 'spot-the-ai.html', target: '_blank', rel: 'noopener' }, 'Mark the photos for Spot the AI')));
 
@@ -299,6 +301,7 @@ async function startRoom(code, { resumed }) {
   await update(roomRef(code, 'meta'), { hostSession });
 
   const { game, plan, asset } = loaded;
+  useSoundSetting(game.settings.sounds);
   const joinUrl = withEmuParam(new URL(`./?room=${code}`, location.href)).toString();
   const root = h('div.tv-root');
   clear(app).appendChild(root);

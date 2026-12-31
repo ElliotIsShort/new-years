@@ -6,8 +6,10 @@ import { serverNow } from '../fb.js';
 import { qrElement } from './qr.js';
 import { podiumGroups, isRight } from '../scoring.js';
 import { confetti } from './confetti.js';
+import { playSound, hushSounds } from './sounds.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const ANSWER_AT_MS = 1400; // how long the reveal keeps everyone waiting for the answer
 
 export class Views {
   constructor({ root, store, plan, settings, game, asset, joinUrl, room, onPlayerClick }) {
@@ -21,6 +23,7 @@ export class Views {
     };
     this.key = null;
     this.screen = null;
+    this.wasPaused = false;
     this.stageEl = h('main.stage');
     this.progress = h('div.auto-progress', null, h('div.auto-progress-fill'));
     this.pausedEl = h('div.paused-overlay', null, h('div.paused-card', null, h('div.paused-title', 'Paused'), h('div.paused-sub', 'Back in a moment')));
@@ -40,6 +43,7 @@ export class Views {
     if (key !== this.key) {
       const old = this.screen;
       this.key = key;
+      hushSounds();
       try {
         this.screen = buildScreen(s, this.ctx);
       } catch (err) {
@@ -57,7 +61,10 @@ export class Views {
     } else {
       this.screen?.update?.(nodes, this.store.data);
     }
-    this.root.classList.toggle('is-paused', Boolean(s?.paused));
+    const paused = Boolean(s?.paused);
+    if (paused && !this.wasPaused) hushSounds();
+    this.wasPaused = paused;
+    this.root.classList.toggle('is-paused', paused);
   }
 
   /** The thin bar at the bottom that runs down until a reveal or leaderboard moves on by itself. */
@@ -126,6 +133,7 @@ function timerRing(ctx) {
   const label = h('span.timer-num');
   const el = h('div.timer', null, icon, label);
   let raf;
+  let lastLeft = null;
   const tick = () => {
     const s = ctx.store.data.state;
     if (s?.duration) {
@@ -133,13 +141,33 @@ function timerRing(ctx) {
       const remaining = !open ? 0 : s.paused ? (s.remaining ?? 0) : Math.max(0, (s.deadline || 0) - serverNow());
       const frac = Math.max(0, Math.min(1, remaining / s.duration));
       ring.style.strokeDashoffset = String(c * (1 - frac));
-      label.textContent = String(Math.ceil(remaining / 1000));
+      const left = Math.ceil(remaining / 1000);
+      label.textContent = String(left);
+      if (left !== lastLeft && left > 0 && left <= 5 && !s.paused) playSound('tick', { left });
+      lastLeft = left;
       el.classList.toggle('timer-low', open && remaining <= 5000);
     }
     raf = requestAnimationFrame(tick);
   };
   tick();
   return { el, destroy: () => cancelAnimationFrame(raf) };
+}
+
+/** Plays a sound when the number of answers or votes goes up. Ones already in when the screen opens are silent. */
+function lockSound() {
+  let before = null;
+  return (count) => {
+    if (before != null && count > before) playSound('lock', { count });
+    before = count;
+  };
+}
+
+/** A drum roll that ends as the next place is revealed, leaving a moment for the last one to sink in. */
+function rollToNext(s) {
+  if (!s?.deadline || s.paused) return;
+  const left = (s.deadline - serverNow()) / 1000;
+  const seconds = Math.min(2, left - 0.6);
+  if (seconds > 0.3) playSound('roll', { seconds, delay: left - seconds });
 }
 
 /** The full quote at the reveal. Hidden words start as a black bar and show when the answer does. */
@@ -213,6 +241,7 @@ function pluginApi(ctx, q, cleanups) {
       return s.duration - remaining;
     },
     isPaused: () => Boolean(store.data.state?.paused),
+    sound: playSound,
     onCleanup: (fn) => cleanups.push(fn),
   };
 }
@@ -238,8 +267,11 @@ function lobbyScreen(ctx) {
       empty,
       h('div.host-hint', null, h('kbd', null, 'Enter'), ' start', h('span.sep', null, '·'), h('kbd', null, 'H'), ' host menu', h('span.sep', null, '·'), h('kbd', null, 'A'), ' ambient', h('span.sep', null, '·'), h('kbd', null, '?'), ' all keys')));
 
+  let known = null;
   function update() {
     const players = ctx.store.playerList();
+    if (known && players.some((p) => !known.has(p.uid))) playSound('join');
+    known = new Set(players.map((p) => p.uid));
     const online = players.filter((p) => p.online).length;
     count.textContent = players.length ? `${plural(players.length, 'player')} joined${online < players.length ? ` · ${online} online` : ''}` : 'Nobody here yet';
     empty.hidden = players.length > 0;
@@ -295,15 +327,18 @@ function questionScreen(ctx) {
     body,
     h('footer.answered', null, answeredCount, answeredRow));
 
+  const lockedIn = lockSound();
   function update() {
     const answers = store.data.answers || {};
     const players = store.playerList();
     const eligible = players.filter((p) => (p.joinedAt || 0) <= (store.data.state?.openAt || 0));
     const answered = eligible.filter((p) => answers[p.uid]);
     answeredCount.textContent = `${answered.length} of ${eligible.length} locked in`;
+    lockedIn(answered.length);
     syncList(answeredRow, answered, (p) => p.uid, (p) => playerSig(ctx, p), (p) => ctx.avatarFor(p.uid, 'avatar-sm pop-in'));
   }
   update();
+  if (current.qid === s.qid) playSound('question');
   return { el, update, destroy: () => cleanups.forEach((fn) => fn()) };
 }
 
@@ -387,7 +422,13 @@ function revealScreen(ctx) {
     columns,
     h('div.reveal-bottom', null, answerBanner, summary));
 
-  const t = setTimeout(() => el.classList.add('show-answer'), 1400);
+  // A grid mini-game reveals the answer in its own time, so it plays its own sounds.
+  const withSound = current.qid === s.qid && current.input?.type !== 'grid';
+  if (withSound) playSound('roll', { seconds: ANSWER_AT_MS / 1000 });
+  const t = setTimeout(() => {
+    el.classList.add('show-answer');
+    if (withSound) playSound(reveal.answer == null ? 'reveal' : correctCount ? 'correct' : 'wrong');
+  }, ANSWER_AT_MS);
   cleanups.push(() => clearTimeout(t));
   // A crowded column (or one squeezed by a photo) switches to smaller avatars rather than hiding anyone.
   const fit = requestAnimationFrame(() => requestAnimationFrame(() => fitStacks(el)));
@@ -474,6 +515,7 @@ function leaderboardScreen(ctx) {
     rows.length ? list : h('p.muted.center-text', null, 'No players yet.'),
     now.length > N ? h('div.lb-more', null, `+ ${now.length - N} more · your phone shows your rank`) : null);
 
+  if (rows.length) playSound('leaderboard');
   // Slide each row from where it was to where it is now.
   let raf = requestAnimationFrame(() => {
     raf = requestAnimationFrame(() => {
@@ -497,6 +539,7 @@ function introScreen(ctx) {
       h('h1.intro-title', null, current.title || ''),
       current.description ? h('p.intro-desc', null, current.description) : null,
       h('p.muted', null, `${plural(current.count || 0, 'question')} · get your phones ready`)));
+  playSound('intro');
   return { el };
 }
 
@@ -527,12 +570,21 @@ function winnerScreen(ctx) {
   const hint = h('div.host-hint.next-hint', null, h('kbd', null, 'Space'), ' Quote of the Year');
   const el = h('div.screen.winner', null, topbar(ctx, 'Final results'), heading, podium, rest, hint);
   let celebrated = false;
+  let shownBefore = null;
 
   function update() {
     const s = store.data.state;
     const shown = s?.podium || 0;
     groups.forEach((g, i) => pedestals.get(g.rank)?.classList.toggle('is-revealed', i < shown));
     const done = shown >= groups.length;
+    if (shown !== shownBefore) {
+      if (shownBefore != null && shown) {
+        hushSounds();
+        playSound(groups[shown - 1]?.rank === 1 ? 'fanfare' : 'place');
+      }
+      rollToNext(s);
+      shownBefore = shown;
+    }
     if (groups.length && groups[shown - 1]?.rank === 1 && !celebrated) {
       celebrated = true;
       confetti();
@@ -561,15 +613,18 @@ function qotyVoteScreen(ctx) {
       h('p.qoty-sub', null, 'Rank your top 3 on your phone: 1st gets 3 points, 2nd 2, 3rd 1.')),
     grid, count);
 
+  const lockedIn = lockSound();
   function update() {
     const votes = store.data.qoty?.votes || {};
     const players = store.playerList().filter((p) => p.online || votes[p.uid]);
     const voted = players.filter((p) => votes[p.uid]).length;
     count.textContent = `${voted} of ${players.length} voted`;
+    lockedIn(voted);
     syncList(grid, players, (p) => p.uid, (p) => `${playerSig(ctx, p)}|${votes[p.uid] ? 1 : 0}`, (p) =>
       h('div.vote-tile', { class: votes[p.uid] ? 'has-voted' : '' }, ctx.avatarFor(p.uid), h('span.player-name', null, p.name), h('span.vote-check', null, '✓')));
   }
   update();
+  playSound('intro');
   return { el, update, destroy: timer.destroy };
 }
 
@@ -602,6 +657,11 @@ function qotyRevealScreen(ctx) {
     const shown = Math.min(s?.place || 0, groups.length);
     hint.classList.toggle('is-visible', Boolean(s?.hold));
     if (shown === shownBefore) return;
+    if (shownBefore >= 0 && shown) {
+      hushSounds();
+      playSound(groups[shown - 1].rank === 1 ? 'fanfare' : 'place');
+    }
+    rollToNext(s);
     shownBefore = shown;
     clear(stage);
     clear(past);
@@ -670,5 +730,6 @@ function finalScreen(ctx) {
         h('div.kicker', null, 'Quote of the Year'),
         qotyWinners.map((r) => h('blockquote.final-quote', null, `“${list[r.id]?.text}”`, h('span.qoty-speaker', null, ` — ${list[r.id]?.speaker}`)))) : null),
     h('div.host-hint.is-visible', null, h('kbd', null, 'A'), ' ambient mode', h('span.sep', null, '·'), h('kbd', null, 'H'), ' host menu (end game and delete room)'));
+  playSound('finale');
   return { el };
 }
